@@ -4,9 +4,9 @@
 
 从华南理工大学英文官网新闻栏目采集 50 篇文章，经清洗入库、建立索引后，通过网页界面提供检索服务。
 
-> **本仓库当前是「骨架 + 接口契约」状态**：数据、数据库、清洗入库模块已完成，
-> 采集、检索、界面三个模块的代码已移除，留给队友实现。
-> 所有对外接口的签名、数据格式、验收方法都写在下面，照着实现即可对接。
+> **当前状态**：数据、清洗入库、索引检索、网页界面全部可用，`python run_web.py` 即可启动；
+> 只剩爬虫（Task 1）留空给队友实现——现有 50 篇数据已经够跑通整个系统。
+> 所有对外接口的签名、数据格式、验收方法都写在下面，改代码前先看对应章节。
 
 ---
 
@@ -15,30 +15,28 @@
 | 任务 | 文件 | 状态 | 说明 |
 |---|---|---|---|
 | Task 1 采集 | `src/crawler.py` | ❌ **待实现** | 抓取 50 篇新闻 → `data/news.json` |
-| Task 2 清洗入库 | `src/build_database.py` | ✅ 已完成 | 可当参考实现读；产出 `data/scut_news.db` |
-| Task 3 索引检索 | `src/search.py` | ❌ **待实现** | BM25 + LSA，对外提供检索接口 |
-| Task 4 界面 | `src/web/app.py` + `templates/` + `static/` | ❌ **待实现** | Flask 后端 + 页面 |
-| Task 5 集成 | `run_web.py` | ✅ 已就绪 | 等 Task 4 补齐后即可启动 |
+| Task 2 清洗入库 | `src/build_database.py` | ✅ 已完成 | 产出 `data/scut_news.db` |
+| Task 3 索引检索 | `src/search.py` | ✅ 已完成 | BM25 + LSA 混合检索 |
+| Task 4 界面 | `src/web/app.py` + `templates/` + `static/` | ✅ 已完成 | Flask 后端 + 5 个页面 |
+| Task 5 集成 | `run_web.py` | ✅ 已完成 | `python run_web.py` 启动 |
 | 数据 | `data/news.json`、`data/raw/`、`data/scut_news.db` | ✅ 已完成 | 50 篇，2026-06-18 ~ 2026-11-30 |
-| 文档 | `docs/` | ✅ 已完成 | 报告素材；`docs/screenshots/` 是**参考实现的界面效果图**，可照此实现 |
+| 文档 | `docs/` | ✅ 已完成 | 报告素材与界面截图 |
 
-三个待实现模块之间是**依赖链**，必须按顺序做：
+模块之间的依赖链：
 
 ```
-crawler.py  →  news.json  →  build_database.py（已完成）→  scut_news.db
-                                                              ↓
-                                                    search.py（读库、建索引）
-                                                              ↓
-                                                    web/app.py（调用检索）
+crawler.py（待实现）→ news.json → build_database.py（已完成）→ scut_news.db
+                                                                    ↓
+                                                          search.py（已完成，读库建索引）
+                                                                    ↓
+                                                          web/app.py（已完成，调用检索）
 ```
 
-> 想参考之前的实现？三个模块的代码都在 git 历史里（提交 `17573ae`）：
+> 爬虫的参考实现还在 git 历史里（提交 `17573ae`）：
 > ```powershell
-> git show 17573ae:src/search.py
 > git show 17573ae:src/crawler.py
-> git show 17573ae:src/web/app.py
 > ```
-> 但那是已完成版本，建议先自己写一版，实在卡住再看。
+> 建议让队友先自己写一版，卡住再对照。
 
 ---
 
@@ -54,16 +52,13 @@ final_program/
 │   ├── __init__.py
 │   ├── crawler.py             # 【待实现】Task 1 采集
 │   ├── build_database.py      # 【已完成】Task 2 清洗入库
-│   ├── search.py              # 【待实现】Task 3 索引与检索
+│   ├── search.py              # 【已完成】Task 3 索引与检索
 │   ├── check_env.py           # 环境自检（依赖 crawler.py）
-│   └── web/                   # 【待实现】Task 4 界面
+│   └── web/                   # 【已完成】Task 4 界面
 │       ├── __init__.py
-│       ├── app.py             # ← 需要新建：Flask 实例 app + 6 条路由
-│       ├── templates/         # ← 需要新建：Jinja2 模板
-│       │   └── .gitkeep
-│       └── static/            # ← 需要新建：静态资源
-│           ├── css/.gitkeep
-│           └── js/.gitkeep
+│       ├── app.py             # Flask 实例 app + 6 条路由
+│       ├── templates/         # base / index / results / detail / stats / 404
+│       └── static/            # css/style.css、js/app.js
 │
 ├── data/                      # 数据，只读不写逻辑
 │   ├── news.json              # 50 篇结构化数据
@@ -204,7 +199,7 @@ python -c "import json;print(len(json.load(open('data/news.json',encoding='utf-8
 
 ---
 
-## 五、Task 3：`src/search.py` 检索契约
+## 五、Task 3：`src/search.py` 检索契约（已实现）
 
 > 前置：`data/scut_news.db` 已存在（50 条）。检索模块直接读库，不碰网络。
 
@@ -289,7 +284,7 @@ python src/search.py "clean energy" --top 5 --mode bm25
 
 ---
 
-## 六、Task 4：`src/web/app.py` 界面契约
+## 六、Task 4：`src/web/app.py` 界面契约（已实现）
 
 > 前置：`src/search.py` 已实现。启动入口 `run_web.py` 已经写好，会自动 `import app`。
 
@@ -404,10 +399,11 @@ curl.exe -o NUL -w "%{http_code}" http://127.0.0.1:5000/article/notexist  # 应 
 ```powershell
 pip install -r requirements.txt
 
-python src/crawler.py          # Task 1，抓数据（已有数据则跳过）
-python src/build_database.py   # Task 2，清洗入库（已完成）
-python run_web.py              # Task 4 完成后启动，浏览器开 http://127.0.0.1:5000
+python run_web.py              # 启动网页，浏览器开 http://127.0.0.1:5000
 python run_web.py 8000         # 换端口
+
+python src/build_database.py   # 重新生成数据库（读 news.json）
+python src/crawler.py          # Task 1 实现后：抓数据，已有数据会自动跳过
 ```
 
 > Windows 注意：如果 `python -c "print(1)"` 没有任何输出，说明命中了微软商店的占位程序，
@@ -447,4 +443,4 @@ python run_web.py 8000         # 换端口
 | `警告：正文为空` | 网页结构变了 | 用 `data/raw/<id>.html` 离线调试选择器 |
 | 日期为 `null` | 日期格式变了 | 补 `parse_date` 的匹配规则 |
 | 搜索结果为空 | 索引没建好或库是空的 | 访问 `/healthz` 看 `articles` 是否为 50 |
-| `python run_web.py` 提示“未就绪” | Task 4 还没实现 | 按第六节补齐 `app.py` 与模板 |
+| `python run_web.py` 报 `缺少模块 src.web.app` | UI 文件被删了 | `git checkout 17573ae -- src/web/` 恢复 |

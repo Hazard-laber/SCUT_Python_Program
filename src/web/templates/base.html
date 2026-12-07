@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SCUT 英文新闻检索{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-bar">
+    <a class="brand" href="{{ url_for('index') }}">
+      <span class="brand-mark">SCUT</span>
+      <span class="brand-text">English News Search</span>
+    </a>
+
+    <form class="quick-search" action="{{ url_for('search_page') }}" method="get" role="search">
+      <input type="search" name="q" value="{{ q|default('') }}" placeholder="搜索英文新闻，例如 clean energy"
+             aria-label="搜索" autocomplete="off">
+      {% if mode is defined %}<input type="hidden" name="mode" value="{{ mode }}">{% endif %}
+      <button type="submit">搜索</button>
+    </form>
+
+    <nav class="nav">
+      <a href="{{ url_for('index') }}" {% if active == 'home' %}class="active"{% endif %}>首页</a>
+      <a href="{{ url_for('stats_page') }}" {% if active == 'stats' %}class="active"{% endif %}>统计</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    信息处理课程期末项目 · 数据来源
+    <a href="https://www.scut.edu.cn/en/Newsw/list.htm" target="_blank" rel="noopener">华南理工大学英文新闻</a>
+    · 检索方式 BM25 + LSA 混合
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

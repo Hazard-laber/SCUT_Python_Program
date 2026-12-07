@@ -4,9 +4,9 @@
 模块分工（详见项目根目录 README.md 的「接口契约」）：
 
     crawler.py          Task 1 网页采集            【待实现】
-    build_database.py   Task 2 文本清洗与入库       【已完成，可作参考】
-    search.py           Task 3 索引与检索           【待实现】
-    web/                Task 4 用户交互             【待实现】
+    build_database.py   Task 2 文本清洗与入库       【已完成】
+    search.py           Task 3 索引与检索           【已完成】
+    web/                Task 4 用户交互             【已完成】
     check_env.py        环境自检（依赖 crawler.py）
 
 数据契约在 data/ 下：news.json、raw/<id>.html、scut_news.db。

@@ -1,0 +1,366 @@
+# -*- coding: utf-8 -*-
+"""
+信息检索网页 —— 后端（Task 4: User Interaction）
+=================================================
+
+本文件只做一件事：把 search.py 的检索能力包装成 HTTP 服务。
+
+    请求进  → 参数校验 → engine.search() → 排序 → 分页 → 转义/高亮 → 渲染
+
+它不负责：
+    采集清洗  → src/crawler.py、src/build_database.py
+    打分算法  → src/search.py（BM25 + LSA 混合）
+    样式布局  → templates/ 与 static/
+
+对外路由：
+    GET /                    首页（搜索框 + 语料概览）
+    GET /search              结果页  ?q=&mode=&sort=&page=&date_from=&date_to=
+    GET /article/<id>        详情页（清洗后的正文）
+    GET /stats               语料统计页
+    GET /api/search          检索 JSON 接口 ?q=&mode=&sort=&page=
+    GET /healthz             健康检查，返回文章数
+
+启动方式见项目根目录的 run_web.py。
+"""
+
+from __future__ import annotations
+
+import math
+import re
+import sqlite3
+import time
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from flask import Flask, abort, jsonify, render_template, request, url_for
+from markupsafe import Markup, escape
+
+from src.search import DATABASE_FILE, get_engine
+
+# ============================================================
+# 一、配置
+# ============================================================
+
+BASE_DIR = Path(__file__).resolve().parents[2]
+
+app = Flask(__name__)
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0          # 开发时别缓存静态文件
+
+PER_PAGE = 10                # 每页结果条数
+MAX_SCAN = 500               # 一次从检索层取多少条（语料只有 50 篇，等于全取）
+MAX_QUERY_LEN = 120          # 查询词最长多少字符，超长直接截断
+MAX_PAGES_SHOWN = 7          # 分页条最多显示几个页码
+
+ALL_MODES = ("hybrid", "bm25", "lsa")
+ALL_SORTS = ("relevance", "date")
+
+MODE_LABELS = {
+    "hybrid": "混合（BM25 0.7 + LSA 0.3）",
+    "bm25": "BM25 关键词",
+    "lsa": "LSA 语义",
+}
+SORT_LABELS = {
+    "relevance": "相关度",
+    "date": "日期（新→旧）",
+}
+
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+# ============================================================
+# 二、工具函数
+# ============================================================
+
+def _pick(value: Optional[str], allowed: Sequence[str], default: str) -> str:
+    """白名单校验：用户乱传的 mode/sort 一律回落到默认值，绝不进 500 分支。"""
+    return value if value in allowed else default
+
+
+def _clean_query(raw: Optional[str]) -> str:
+    """去掉首尾空白和连续空白，并截断到最大长度。"""
+    text = (raw or "").strip()
+    text = re.sub(r"\s+", " ", text)
+    return text[:MAX_QUERY_LEN]
+
+
+def _clean_date(raw: Optional[str]) -> Optional[str]:
+    """只接受 YYYY-MM-DD，其它的当没传。"""
+    text = (raw or "").strip()
+    return text if DATE_RE.match(text) else None
+
+
+def _pick_int(raw: Optional[str], default: int, low: int = 1, high: int = 10_000) -> int:
+    try:
+        value = int(raw) if raw not in (None, "") else default
+    except (TypeError, ValueError):
+        return default
+    return max(low, min(value, high))
+
+
+def highlight(text: str, words: Sequence[str]) -> Markup:
+    """把命中的词包成 <mark>。
+
+    顺序很关键：先 escape 再插入标签。
+    反过来的话用户查询里带 <script> 会被直接渲染成 HTML（XSS），
+    或者文本里的 & 被二次转义成 &amp;。
+    返回 Markup 是为了告诉 Jinja2 "这段已经安全，别再转义"。
+    """
+    html = str(escape(text or ""))
+    for word in sorted({w for w in words if w}, key=len, reverse=True):
+        html = re.sub(
+            re.escape(word),
+            lambda m: f"<mark>{m.group(0)}</mark>",
+            html,
+            flags=re.IGNORECASE,
+        )
+    return Markup(html)
+
+
+def _page_items(page: int, pages: int) -> List[Optional[int]]:
+    """生成分页条：[1, None, 4, 5, 6, None, 20]，None 表示省略号。"""
+    if pages <= MAX_PAGES_SHOWN:
+        return list(range(1, pages + 1))
+
+    half = MAX_PAGES_SHOWN // 2
+    start = max(2, page - half)
+    end = min(pages - 1, start + MAX_PAGES_SHOWN - 3)
+    start = max(2, end - (MAX_PAGES_SHOWN - 3))
+
+    items: List[Optional[int]] = [1]
+    if start > 2:
+        items.append(None)
+    items.extend(range(start, end + 1))
+    if end < pages - 1:
+        items.append(None)
+    items.append(pages)
+    return items
+
+
+# ============================================================
+# 三、核心业务：检索 → 过滤 → 排序 → 分页
+# ============================================================
+
+def run_search(
+    query: str,
+    mode: str = "hybrid",
+    sort: str = "relevance",
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    """调用检索模块并把结果整理成"可以直接渲染"的字典列表。
+
+    注意：search.py 只暴露 top_k，没有 offset，
+    所以这里一次性取全量（50 篇），分页在内存里做。
+    好处是检索模块的接口保持稳定，不需要为了翻页去改算法层。
+    """
+    if not query:
+        return []
+
+    engine = get_engine()
+    results = engine.search(query, top_k=MAX_SCAN, mode=mode)
+    rows = [r.to_dict() for r in results]
+
+    # 日期过滤（在检索结果集上做，属于"界面增强功能"）
+    if date_from:
+        rows = [r for r in rows if r.get("date") and r["date"] >= date_from]
+    if date_to:
+        rows = [r for r in rows if r.get("date") and r["date"] <= date_to]
+
+    if sort == "date":
+        rows.sort(key=lambda r: (r.get("date") or "", r.get("score", 0)), reverse=True)
+    else:
+        rows.sort(key=lambda r: r.get("score", 0), reverse=True)
+    return rows
+
+
+def paginate(rows: List[Dict[str, Any]], page: int) -> Tuple[List[Dict[str, Any]], int, int, int]:
+    """返回 (当前页数据, 总数, 当前页, 总页数)。页码越界会自动夹到合法范围。"""
+    total = len(rows)
+    pages = max(1, math.ceil(total / PER_PAGE))
+    page = max(1, min(page, pages))
+    chunk = rows[(page - 1) * PER_PAGE: page * PER_PAGE]
+    return chunk, total, page, pages
+
+
+def fetch_article(article_id: str) -> Optional[sqlite3.Row]:
+    """按 article_id 取一篇文章，找不到返回 None。"""
+    conn = sqlite3.connect(str(DATABASE_FILE))
+    conn.row_factory = sqlite3.Row
+    try:
+        return conn.execute(
+            "SELECT article_id, title, date, url, content, summary, word_count, crawled_at "
+            "FROM news WHERE article_id = ?",
+            (article_id,),
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def monthly_counts() -> List[Dict[str, Any]]:
+    """按月统计发文量，给 /stats 页画柱状图。"""
+    conn = sqlite3.connect(str(DATABASE_FILE))
+    try:
+        rows = conn.execute(
+            "SELECT substr(date, 1, 7) AS month, COUNT(*) AS n FROM news "
+            "WHERE date IS NOT NULL AND date <> '' "
+            "GROUP BY month ORDER BY month"
+        ).fetchall()
+    finally:
+        conn.close()
+    return [{"month": r[0], "count": r[1]} for r in rows]
+
+
+def _search_context() -> Dict[str, Any]:
+    """结果页/接口共用的一份上下文，避免两处逻辑各写一遍。"""
+    started = time.perf_counter()
+
+    query = _clean_query(request.args.get("q"))
+    mode = _pick(request.args.get("mode"), ALL_MODES, "hybrid")
+    sort = _pick(request.args.get("sort"), ALL_SORTS, "relevance")
+    date_from = _clean_date(request.args.get("date_from"))
+    date_to = _clean_date(request.args.get("date_to"))
+    page = _pick_int(request.args.get("page"), 1)
+
+    rows = run_search(query, mode=mode, sort=sort, date_from=date_from, date_to=date_to)
+    chunk, total, page, pages = paginate(rows, page)
+
+    for row in chunk:
+        row["snippet_html"] = highlight(row.get("snippet", ""), row.get("highlights", []))
+
+    elapsed_ms = round((time.perf_counter() - started) * 1000, 1)
+
+    return {
+        "q": query,
+        "mode": mode,
+        "sort": sort,
+        "date_from": date_from or "",
+        "date_to": date_to or "",
+        "items": chunk,
+        "total": total,
+        "page": page,
+        "pages": pages,
+        "page_items": _page_items(page, pages),
+        "elapsed_ms": elapsed_ms,
+        "mode_labels": MODE_LABELS,
+        "sort_labels": SORT_LABELS,
+        "per_page": PER_PAGE,
+    }
+
+
+# ============================================================
+# 四、路由
+# ============================================================
+
+@app.route("/")
+def index():
+    """首页：语料概览 + 示例查询。"""
+    return render_template(
+        "index.html",
+        active="home",
+        stats=get_engine().stats(),
+        modes=MODE_LABELS,
+    )
+
+
+@app.route("/search")
+def search_page():
+    """结果页：所有参数都走 query string，刷新/分享链接结果一致。"""
+    ctx = _search_context()
+    return render_template("results.html", active="search", **ctx)
+
+
+@app.route("/api/search")
+def api_search():
+    """JSON 接口：给前端异步调用，也方便写测试和贴进报告附录。"""
+    ctx = _search_context()
+    items = []
+    for row in ctx["items"]:
+        items.append({
+            "rank": row.get("rank"),
+            "article_id": row.get("article_id"),
+            "title": row.get("title"),
+            "date": row.get("date"),
+            "url": row.get("url"),
+            "summary": row.get("summary"),
+            "snippet": row.get("snippet"),
+            "highlights": row.get("highlights", []),
+            "score": row.get("score"),
+            "score_bm25": row.get("score_bm25"),
+            "score_lsa": row.get("score_lsa"),
+        })
+    return jsonify(
+        query=ctx["q"],
+        mode=ctx["mode"],
+        sort=ctx["sort"],
+        total=ctx["total"],
+        page=ctx["page"],
+        pages=ctx["pages"],
+        per_page=ctx["per_page"],
+        elapsed_ms=ctx["elapsed_ms"],
+        results=items,
+    )
+
+
+@app.route("/article/<article_id>")
+def article_page(article_id: str):
+    """详情页：展示清洗后的正文，体现 Task 2 的处理成果。"""
+    row = fetch_article(article_id)
+    if row is None:
+        abort(404)
+
+    paragraphs = [p.strip() for p in (row["content"] or "").split("\n") if p.strip()]
+    back_args = {k: v for k, v in request.args.items() if v}
+    back_url = url_for("search_page", **back_args) if back_args else url_for("search_page")
+
+    return render_template(
+        "detail.html",
+        active="search",
+        row=row,
+        paragraphs=paragraphs,
+        back_url=back_url,
+        q=back_args.get("q", ""),
+        mode=back_args.get("mode") if back_args.get("mode") in ALL_MODES else None,
+    )
+
+
+@app.route("/stats")
+def stats_page():
+    """统计页：语料规模、时间分布、检索模式说明。"""
+    months = monthly_counts()
+    peak = max((m["count"] for m in months), default=0) or 1
+    for m in months:
+        m["width"] = round(m["count"] / peak * 100, 1)
+
+    return render_template(
+        "stats.html",
+        active="stats",
+        stats=get_engine().stats(),
+        months=months,
+        modes=MODE_LABELS,
+        per_page=PER_PAGE,
+    )
+
+
+@app.route("/healthz")
+def healthz():
+    """健康检查：用来确认索引建好了、语料条数对。"""
+    try:
+        info = get_engine().stats()
+        return jsonify(ok=True, articles=info["articles"], lsa=info["lsa_enabled"])
+    except Exception as exc:                                  # noqa: BLE001
+        return jsonify(ok=False, error=str(exc)), 500
+
+
+# ============================================================
+# 五、错误处理
+# ============================================================
+
+@app.errorhandler(404)
+def handle_404(_error):
+    return render_template("404.html", active=""), 404
+
+
+@app.errorhandler(500)
+def handle_500(error):
+    app.logger.exception("未捕获的异常: %s", error)
+    return render_template("404.html", active="", message="服务器内部错误，请回首页重试"), 500
