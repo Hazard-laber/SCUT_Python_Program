@@ -4,12 +4,13 @@
 
 从华南理工大学英文官网新闻栏目采集站点上的全部新闻（当前共 120 篇），经清洗入库、建立索引后，通过网页界面提供检索服务。
 
-> **当前状态**：采集（Task 1）、清洗入库（Task 2）、索引检索（Task 3）三个模块留空给队友实现；
+> **当前状态**：采集（Task 1）已完成并合并（PR #1，作者 yjhrua），语料已扩充到 **120 篇**；
+> 清洗入库（Task 2）、索引检索（Task 3）两个模块留空给队友实现；
 > 网页界面（Task 4）代码已就位，但**界面仍需调整**（见第七节）。
-> 数据（当前 50 篇 news.json + 50 条 SQLite，抓完全部新闻后约 120 篇）已备好，
-> 因此 Task 2/3 都可以离线开发、不依赖网络。
 >
-> ⚠️ **现在 `python run_web.py` 还启动不了**——界面层依赖 `src/search.py`，需要先完成 Task 3。
+> ⚠️ 两个待办的影响：
+> 1. `data/scut_news.db` 还是旧的 **50 条**，需要等 Task 2 实现后重建，检索才能覆盖全部 120 篇；
+> 2. `python run_web.py` 现在还启动不了——界面层依赖 `src/search.py`（Task 3）。
 
 ---
 
@@ -17,35 +18,37 @@
 
 | 任务 | 文件 | 状态 | 说明 |
 |---|---|---|---|
-| Task 1 采集 | `src/crawler.py` | ❌ **待实现** | 抓取站点**全部未采集**的新闻 → `data/news.json` |
+| Task 1 采集 | `src/crawler.py` | ✅ **已完成** | 抓取站点**全部未采集**的新闻 → `data/news.json`（PR #1，yjhrua） |
 | Task 2 清洗入库 | `src/build_database.py` | ❌ **待实现** | `news.json` → 清洗 → `data/scut_news.db` |
 | Task 3 索引检索 | `src/search.py` | ❌ **待实现** | BM25 + LSA，网页的数据来源 |
 | Task 4 界面 | `src/web/app.py` + `templates/` + `static/` | ⚠️ **已实现，仍需调整** | 页面能写出来，但要等 Task 3 才能真正跑通 |
 | Task 5 集成 | `run_web.py` | ✅ 已完成 | 会检查模块缺失并给出提示 |
-| 数据 | `data/news.json`、`data/raw/`、`data/scut_news.db` | ✅ 已完成 | 当前 50 篇（2026-06-18 ~ 2026-11-30）；Task 1 抓完后应达 ≈120 篇 |
+| 数据 | `data/news.json`、`data/raw/`、`data/scut_news.db` | ⚠️ 部分就绪 | `news.json` **120 篇**（2024-07-31 ~ 2026-11-30）、`raw/` 120 个 HTML；`scut_news.db` 仍是旧的 **50 条** |
 
 依赖链（箭头方向是「谁需要谁」）：
 
 ```
-crawler.py（待实现）→ news.json → build_database.py（待实现）→ scut_news.db
-                                                                     ↓
-                                                           search.py（待实现，读库建索引）
-                                                                     ↓
-                                                           web/app.py（已实现，调检索）
-                                                                     ↓
-                                                           run_web.py（启动入口）
+crawler.py（已完成）→ news.json（120 篇）→ build_database.py（待实现）→ scut_news.db（当前 50 条）
+                                                                              ↓
+                                                                    search.py（待实现，读库建索引）
+                                                                              ↓
+                                                                    web/app.py（已实现，调检索）
+                                                                              ↓
+                                                                    run_web.py（启动入口）
 ```
 
-**所以顺序是 Task 1 → 2 → 3 → 4 才能端到端跑通**，但 Task 2/3/4 都可以并行开发：
-数据文件已经在仓库里，谁都不用等谁写爬虫。
+**现在缺的就是 Task 2 和 Task 3：**
+- Task 2 补上后重跑一次，`scut_news.db` 才会从 50 条变成 120 条；
+- Task 3 补上后 `python run_web.py` 才能启动，网页才能检索。
 
-> 三个模块的参考实现都在 git 历史里（提交 `17573ae`）：
+两个任务可以并行开发（都只依赖已有的数据文件），但**端到端跑通需要先有 Task 3**。
+
+> Task 2 / Task 3 的参考实现可从 git 历史取（看完自己写一版更好）：
 > ```powershell
-> git show 17573ae:src/crawler.py
 > git show 17573ae:src/build_database.py
 > git show 17573ae:src/search.py
 > ```
-> 建议先自己写一版，卡住再对照。
+> Task 1 的参考实现已经不需要了——`src/crawler.py` 就在仓库里。
 
 ---
 
@@ -59,7 +62,7 @@ final_program/
 │
 ├── src/
 │   ├── __init__.py
-│   ├── crawler.py             # 【待实现】Task 1 采集
+│   ├── crawler.py             # 【已完成】Task 1 采集（430 行，PR #1）
 │   ├── build_database.py      # 【待实现】Task 2 清洗入库
 │   ├── search.py              # 【待实现】Task 3 索引与检索
 │   ├── check_env.py           # 环境自检（依赖 crawler.py）
@@ -70,9 +73,9 @@ final_program/
 │       └── static/            # css/style.css、js/app.js
 │
 ├── data/                      # 数据，只读不写逻辑
-│   ├── news.json              # 当前 50 篇（Task 1 抓完后约 120 篇）
-│   ├── raw/                   # 每篇一个原始 HTML（离线重解析用）
-│   └── scut_news.db           # SQLite，当前 50 条
+│   ├── news.json              # 已完成：120 篇（2024-07-31 ~ 2026-11-30）
+│   ├── raw/                   # 120 个原始 HTML（离线重解析用）
+│   └── scut_news.db           # SQLite，仍是旧的 50 条，等 Task 2 重建
 ```
 
 **约定**：`templates/` 和 `static/` 必须和 `app.py` 同层。Flask 默认以 `app.py` 所在目录
@@ -182,7 +185,7 @@ CREATE INDEX IF NOT EXISTS idx_news_title ON news(title);
 #### 验收
 
 ```powershell
-python src/build_database.py      # 第一次：写入 N 条（当前 50 条，抓满后约 120 条）
+python src/build_database.py      # 第一次：把 120 篇全部写入
 python src/build_database.py      # 第二次：条数不变（幂等）
 
 python -c "import sqlite3;c=sqlite3.connect('data/scut_news.db');print(c.execute('select count(*) from news').fetchone());print(c.execute('select substr(content,1,120) from news limit 1').fetchone())"
@@ -192,14 +195,16 @@ python -c "import sqlite3;c=sqlite3.connect('data/scut_news.db');print(c.execute
 
 ---
 
-## 四、Task 1：`src/crawler.py` 采集契约（待实现）
+## 四、Task 1：`src/crawler.py` 采集契约（已完成）
+
+> 实现方：yjhrua（PR #1，提交 `2d2a7ac`，430 行）。本节保留作为**接口文档 + 复审标准**。
 
 ### 目标
 
 **抓取站点上所有尚未采集的新闻**，而不是只抓最近 N 篇。
 首次运行要遍历全部列表页、把没采过的文章全部下载下来；再次运行只补新增的（增量更新）。
 
-### 站点规模（2026-12-07 实测，可作为验收基准）
+### 站点规模与实测结果（2026-12-07）
 
 | 项 | 数值 |
 |---|---|
@@ -207,13 +212,17 @@ python -c "import sqlite3;c=sqlite3.connect('data/scut_news.db');print(c.execute
 | 每页条数 | 12 条 |
 | 总页数 | **10 页**（第 11 页返回 404，以此判断“没有下一页”） |
 | 站点文章总数 | **120 篇** |
-| `data/news.json` 现状 | **50 篇**（2026-06-18 ~ 2026-11-30） |
-| 预期首次运行新增 | ≈ **70 篇**，抓完总数 ≈ 120 篇 |
+| 合并前 `news.json` | 50 篇（2026-06-18 ~ 2026-11-30） |
+| **本次实际新增** | **70 篇**，抓完 **120 篇**（2024-07-31 ~ 2026-11-30） |
+| `data/raw/` | 120 个 HTML |
+
+> 该实现已由 PR #1 合并进 main（`src/crawler.py`，430 行）。下面的「必须做到的行为」
+> 保留作为**复审标准**：以后改动爬虫时照这份清单检查，仍然适用。
 
 ### 运行方式
 
 ```powershell
-python src/crawler.py        # 抓取所有未采集的新闻（首次约 70 篇）
+python src/crawler.py        # 抓取所有未采集的新闻（已抓满时新增 0 篇）
 python src/crawler.py 3      # 调试用：本次最多抓 3 篇（是“本次上限”，不是目标总数）
 ```
 
@@ -243,41 +252,57 @@ python src/crawler.py 3      # 调试用：本次最多抓 3 篇（是“本次�
 
 ### 自检与验收
 
+数据已经抓满，现在重跑应当是「新增 0 篇」：
+
 ```powershell
 python src/check_env.py        # 依赖/网络/解析逐项检查
 
-# 第一次：应新增约 70 篇，结束时打印汇总
+# 当前应输出：列表 10 页 / 站点 120 篇 / 本次新增 0 篇 / 当前总计 120 篇
 python src/crawler.py
+
+# 核对数据完整性
 python -c "import json;d=json.load(open('data/news.json',encoding='utf-8'));print('总数',len(d),'｜唯一 url',len({a['url'] for a in d}))"
 
-# 第二次：应新增 0 篇，条数不变（增量生效）
-python src/crawler.py
-
-# 只抓 3 篇（调试用）
-python src/crawler.py 3
+# 网站新增文章后再跑一次，应只补新增的那几篇
 ```
 
-验收通过的标准：
+验收标准（改动爬虫后照此复查）：
 
-- `news.json` 总数 ≈ **120**，且 `唯一 url` 数量 == 总数（没有重复）；
-- 第二次运行输出「本次新增 0 篇」；
+- `news.json` 总数 == **120**（或网站新增后的实际条数），且 `唯一 url` 数量 == 总数；
+- 已抓满时运行输出「本次新增 0 篇」；
 - `data/raw/` 下的 html 数量与 `news.json` 条数一致。
 
 > `src/check_env.py` 会复用 `crawler.py` 里的 `LIST_URL`、`build_session()`、
-> `parse_list_page()`、`parse_article()` 这几个名字。如果你的实现结构不同，
+> `parse_list_page()`、`parse_article()` 这几个名字。如果改写实现结构不同，
 > 直接改 `check_env.py` 即可——它不属于对外契约。
 
-**已知坑**：该站只支持 `AES256-SHA` 等老式加密套件，Python 3.10+ 的 OpenSSL 默认安全等级
+**已知坑 1（TLS）**：该站只支持 `AES256-SHA` 等老式加密套件，Python 3.10+ 的 OpenSSL 默认安全等级
 会拒绝，报 `SSLV3_ALERT_HANDSHAKE_FAILURE`。需要自定义 `requests` 的 `HTTPAdapter`
 把 `ssl` 安全等级降到 1（`ssl.SSLContext.set_ciphers("DEFAULT@SECLEVEL=1")`），浏览器和 curl 不受影响。
+`crawler.py` 里的 `LegacyTLSAdapter` 已经处理了这一点。
+
+**已知坑 2（系统代理）**：本机开着系统代理（如 Clash 的 `127.0.0.1:7890`）时，
+`requests` 会走代理，代理处理不了这个老站点 → 同样报 `SSLV3_ALERT_HANDSHAKE_FAILURE`，
+看起来像是 TLS 配置失效。绕开办法：
+
+```powershell
+# 只对这一个域名禁用代理，然后运行
+$env:NO_PROXY = "www.scut.edu.cn"
+python src/crawler.py
+```
+
+实测（2026-12-07）：加上 `NO_PROXY` 后输出
+`列表 10 页 / 站点 120 篇 / 本次新增 0 篇 / 当前总计 120 篇`，说明增量逻辑正常。
 
 ---
 
 ## 五、Task 3：`src/search.py` 检索契约（待实现）
 
-> 前置：`data/scut_news.db` 已存在（当前 50 条）。检索模块直接读库，不碰网络。
-> 注意：Task 1 抓完新文章后，必须重跑 Task 2 重建数据库，否则检索到的还是旧的 50 篇。
-> 语料会从 50 篇涨到约 120 篇，索引规模随之变大，`stats()["articles"]` 应相应变化。
+> 前置：`data/scut_news.db` 已存在（当前 **50 条**，比 `news.json` 的 120 篇少 70 条）。
+> 检索模块直接读库，不碰网络。
+> ⚠️ **必须先完成 Task 2 重建数据库**，否则检索到的只有旧的 50 篇；
+> 重建后 `stats()["articles"]` 应报 **120**。
+> 索引规模参考：120 篇、约 2~3 万词，`SearchEngine()` 建索引仍应在 1 秒内。
 
 ### 必须导出的 4 个名字
 
@@ -346,8 +371,7 @@ engine.reload() -> dict          # 数据更新后重建索引
 
 ### 性能要求
 
-`SearchEngine()` 建索引应在 **1 秒内**（当前 50 篇 ~1 万词；抓满后约 120 篇、2~3 万词，
-仍应在这个量级）；单次查询 10 毫秒级。
+`SearchEngine()` 建索引应在 **1 秒内**（120 篇、2~3 万词）；单次查询 10 毫秒级。
 界面层用 `get_engine()` 单例，绝不能在每次请求里新建引擎。
 
 ### 验收
@@ -565,7 +589,7 @@ python src/build_database.py   # Task 2：重建数据库（读 news.json）
 | `ModuleNotFoundError: No module named 'src'` | 不在项目根目录，或 `src/__init__.py` 丢失 | `cd` 到根目录；确认 `__init__.py` 存在 |
 | `TemplateNotFound: index.html` | `templates/` 没和 `app.py` 同层 | 挪到 `src/web/templates/` |
 | `ModuleNotFoundError: No module named 'flask'` | 装到了别的解释器 | `python -m pip install flask` |
-| `SSLV3_ALERT_HANDSHAKE_FAILURE` | 学校站点用老加密套件 | 自定义 HTTPAdapter 降低 SSL 安全等级（见 Task 1 末尾） |
+| `SSLV3_ALERT_HANDSHAKE_FAILURE` | 学校站点用老加密套件 **或**系统代理拦了 | 先试 `$env:NO_PROXY="www.scut.edu.cn"`；不行再查 HTTPAdapter 的 SECLEVEL（见 Task 1 末尾） |
 | `警告：正文为空` | 网页结构变了 | 用 `data/raw/<id>.html` 离线调试选择器 |
 | 日期为 `null` | 日期格式变了 | 补 `parse_date` 的匹配规则 |
 | 搜索结果为空 | 索引没建好或库是空的 | 访问 `/healthz` 看 `articles` 是否为 50 |
