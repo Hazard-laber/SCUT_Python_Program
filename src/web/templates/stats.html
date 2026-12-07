@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}语料统计 · SCUT 英文新闻检索{% endblock %}
+
+{% block content %}
+<h1 class="page-title">语料与检索统计</h1>
+
+<section class="cards">
+  <div class="card">
+    <div class="card-value">{{ stats.articles }}</div>
+    <div class="card-label">文章总数</div>
+  </div>
+  <div class="card">
+    <div class="card-value small">{{ stats.date_min }}</div>
+    <div class="card-label">最早一篇</div>
+  </div>
+  <div class="card">
+    <div class="card-value small">{{ stats.date_max }}</div>
+    <div class="card-label">最新一篇</div>
+  </div>
+  <div class="card">
+    <div class="card-value">{{ '可用' if stats.lsa_enabled else '降级' }}</div>
+    <div class="card-label">LSA 语义检索</div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>每月发文量</h2>
+  {% if months %}
+  <div class="bars">
+    {% for m in months %}
+      <div class="bar-row">
+        <span class="bar-label">{{ m.month }}</span>
+        <span class="bar-track">
+          <span class="bar-fill" style="width: {{ m.width }}%"></span>
+        </span>
+        <span class="bar-count">{{ m.count }}</span>
+      </div>
+    {% endfor %}
+  </div>
+  {% else %}
+    <p class="muted">数据库里还没有带日期的文章。</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>三种检索模式</h2>
+  <table class="table">
+    <thead>
+      <tr><th>模式</th><th>说明</th><th>特点</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>hybrid</code></td>
+        <td>{{ modes['hybrid'] }}</td>
+        <td>默认；关键词命中与语义相近兼顾，实测 R@5 最高</td>
+      </tr>
+      <tr>
+        <td><code>bm25</code></td>
+        <td>{{ modes['bm25'] }}</td>
+        <td>只看字面命中，查询词必须出现在文中</td>
+      </tr>
+      <tr>
+        <td><code>lsa</code></td>
+        <td>{{ modes['lsa'] }}</td>
+        <td>TF-IDF + SVD，能召回换了说法的文章</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="muted">
+    混合权重：BM25 {{ stats.hybrid_weights[0] }} + LSA {{ stats.hybrid_weights[1] }}。
+    在结果页顶部可以随时切换模式对比排序差异。
+  </p>
+</section>
+
+<section class="panel">
+  <h2>接口</h2>
+  <p class="muted">页面的检索结果也以 JSON 形式暴露，便于测试与二次开发：</p>
+  <pre class="code">GET /api/search?q=clean%20energy&amp;mode=hybrid&amp;page=1
+GET /healthz</pre>
+</section>
+{% endblock %}

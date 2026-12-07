@@ -1,6 +1,7 @@
 # Python 运行时产生的缓存
 __pycache__/
 *.py[cod]
+*$py.class
 
 # 虚拟环境
 .venv/
@@ -8,4 +9,25 @@ venv/
 env/
 
 # 编辑器
+.vscode/
 .idea/
+*.swp
+*.swo
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 日志与临时文件
+*.log
+*.tmp
+*.bak
+data/scut_news.db-journal
+
+# 测试与覆盖率
+.pytest_cache/
+.coverage
+htmlcov/
+
+# 注意：data/ 下的语料到数据库是作业的一部分，必须提交，不要忽略

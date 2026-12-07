@@ -1,8 +1,9 @@
-# SCUT 英文新闻采集系统
+# SCUT 英文新闻检索系统
 
-信息处理课程期末项目 —— Task 1：Web Information Collection
+信息处理课程期末项目 —— Task 1 ~ Task 5
 
-从华南理工大学英文官网新闻栏目采集最近 50 篇文章，保存为结构化数据，供后续的清洗、索引、检索、界面模块使用。
+从华南理工大学英文官网新闻栏目采集最近 50 篇文章，经清洗入库、建立索引后，
+通过网页界面提供检索服务。
 
 数据来源：<https://www.scut.edu.cn/en/Newsw/list.htm>
 
@@ -12,15 +13,22 @@
 
 ```
 final_program/
+├── run_web.py             # 网页启动入口：python run_web.py
 ├── src/
+│   ├── __init__.py
 │   ├── crawler.py         # 爬虫主程序
 │   ├── check_env.py       # 环境自检脚本（网络/依赖/解析都查一遍）
 │   ├── build_database.py  # 文本处理 + 写入 SQLite
-│   └── search.py          # 信息检索（BM25 + LSA 混合），提供 UI 接口
+│   ├── search.py          # 信息检索（BM25 + LSA 混合）
+│   └── web/               # 网页层
+│       ├── app.py         # Flask 后端（路由 / 检索 / 分页 / 高亮）
+│       ├── templates/     # Jinja2 模板：base/index/results/detail/stats/404
+│       └── static/        # css / js
 ├── data/
 │   ├── news.json          # 50 篇文章的结构化数据（爬虫输出）
 │   ├── raw/               # 每篇文章的原始 HTML，用于调试和离线重解析
 │   └── scut_news.db       # SQLite 数据库（build_database.py 生成）
+├── docs/                  # 报告与截图
 ├── requirements.txt
 └── README.md
 ```
@@ -72,6 +80,59 @@ python src/build_database.py
 提取标题 / 日期 / 正文 / 链接，校验后写入 `data/scut_news.db`。
 
 `url` 是唯一键，所以**可以反复运行**：不会产生重复记录，只会更新已有记录。
+
+### 5. 启动网页界面
+
+```bash
+python run_web.py            # 默认 5000 端口
+python run_web.py 8000       # 换端口
+```
+
+然后在浏览器打开 <http://127.0.0.1:5000>。
+
+> 必须在**项目根目录**执行。直接 `python src/web/app.py` 会让 `from src.search import ...` 失败，
+> 因为那时 `sys.path[0]` 是 `src/web` 而不是项目根。
+
+启动时会打印语料规模和索引状态：
+
+```
+============================================================
+  SCUT English News Search  -  IR Web Interface
+  corpus : 50 articles  (2026-06-18 ~ 2026-11-30)
+  LSA    : enabled
+  url    : http://127.0.0.1:5000
+  stop   : Ctrl+C
+============================================================
+```
+
+---
+
+## 网页界面（Task 4）
+
+### 页面
+
+| 路径 | 说明 |
+|---|---|
+| `/` | 首页：搜索框、示例查询、语料概览 |
+| `/search?q=&mode=&sort=&page=&date_from=&date_to=` | 结果页：分页、高亮、排序、模式切换、日期筛选 |
+| `/article/<article_id>` | 详情页：清洗后的正文与元数据 |
+| `/stats` | 统计页：按月发文量、三种模式说明 |
+| `/api/search?q=&mode=&page=` | JSON 接口 |
+| `/healthz` | 健康检查，返回文章数 |
+
+### 交互要点
+
+- **三种检索模式**在结果页顶部一键切换，URL 会同步变化（`?mode=bm25`），方便对比和写报告
+- **排序**支持「相关度」和「日期（新→旧）」
+- **日期筛选**限定语料区间，可与任意检索模式组合
+- **关键词高亮**：后端先 `escape()` 再插 `<mark>`，避免 XSS 和二次转义
+- **分页**在内存中切片，检索模块（`search.py`）的接口完全不需要改动
+- 空查询直接回首页，非法 `mode`/`page` 自动回落到默认值，不会出现 500
+
+### 设计边界
+
+网页层只做「HTTP 包装」：参数校验 → 调 `engine.search()` → 排序分页 → 渲染。
+打分、分词、索引全部留在 `search.py`，样式全部留在 `templates/` 与 `static/`。
 
 ---
 
