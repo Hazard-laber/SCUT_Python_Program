@@ -26,12 +26,25 @@ SCUT 英文新闻爬虫（课程项目 Task 1）
 import json
 import random
 import re
+import ssl
+import sys
 import time
 from pathlib import Path
 from urllib.parse import urljoin
 
 import requests
 from bs4 import BeautifulSoup
+from requests.adapters import HTTPAdapter
+
+# 让 print 的内容立刻显示在屏幕上。
+# 有些终端 / IDE / 重定向到文件时，Python 会先把输出攒在缓冲区里，
+# 看起来就像"程序没反应"，加上这一句就能马上看到进度。
+try:
+    sys.stdout.reconfigure(line_buffering=True)
+except Exception:
+    pass
+
+# 如果 import 到这一行都没报错，说明 requests / beautifulsoup4 都装好了
 
 
 # ============================================================
@@ -89,10 +102,52 @@ def sleep_a_moment():
     time.sleep(random.uniform(SLEEP_RANGE[0], SLEEP_RANGE[1]))
 
 
+# ------------------------------------------------------------
+# TLS 兼容处理（这个网站的"脾气"，详见代码后面的注释）
+# ------------------------------------------------------------
+
+def make_legacy_ssl_context():
+    """创建一个"允许老式加密套件"的 SSL 上下文。
+
+    背景：scut.edu.cn 的服务器只支持 AES256-SHA 这类比较老的加密套件。
+    Python 3.10 以后自带的 OpenSSL 3 默认安全等级是 2，会拒绝这种套件，
+    于是请求直接报错：
+        SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] handshake failure
+    把安全等级降到 1 就能正常握手（浏览器和 curl 本来就是允许的）。
+    """
+    context = ssl.create_default_context()
+    context.set_ciphers("DEFAULT:@SECLEVEL=1")
+    return context
+
+
+class LegacyTLSAdapter(HTTPAdapter):
+    """让 requests 用上面那个宽松的 SSL 上下文来建立连接。
+
+    requests 在不同版本里选择 SSL 上下文的方式不同，所以这里两个方法都写：
+        - build_connection_pool_key_attributes：requests >= 2.32 走这里
+        - init_poolmanager：老版本 requests 走这里
+    """
+
+    def build_connection_pool_key_attributes(self, request, verify, cert=None):
+        host_params, pool_kwargs = super().build_connection_pool_key_attributes(
+            request, verify, cert
+        )
+        pool_kwargs["ssl_context"] = make_legacy_ssl_context()
+        # 用了自定义 ssl_context 之后，这些参数会冲突，去掉
+        for key in ("cert_reqs", "ca_certs", "ca_cert_dir"):
+            pool_kwargs.pop(key, None)
+        return host_params, pool_kwargs
+
+    def init_poolmanager(self, *args, **kwargs):
+        kwargs["ssl_context"] = make_legacy_ssl_context()
+        super().init_poolmanager(*args, **kwargs)
+
+
 def build_session():
     """创建一个 Session 对象，好处是可以复用网络连接，速度更快。"""
     session = requests.Session()
     session.headers.update(HEADERS)
+    session.mount("https://", LegacyTLSAdapter())   # 换掉默认的 TLS 处理方式
     return session
 
 
@@ -130,20 +185,107 @@ def url_to_id(url):
 # 三、第一步：从列表页收集文章链接
 # ============================================================
 
+# 新闻列表的 HTML 结构（用 F12 从真实网页里看到的）：
+#
+#   <div class="right-nr column-news-list">        <- 整个列表的容器
+#     <div class="news-item item-1 clearfix">      <- 一条新闻
+#       <div class="item-meta meta-img"><a href="..." title="..."><img></a></div>
+#       <div class="item-meta news_title"><a href="..." title="...">标题</a></div>
+#       <div class="item-meta news_text">摘要文字</div>
+#       <div class="news_meta">十一月 30, 2026</div>
+#     </div>
+#     ...
+#   </div>
+NEWS_LIST_SELECTOR = "div.right-nr.column-news-list"
+NEWS_ITEM_SELECTOR = "div.news-item"
+
+
+def parse_list_page(html, seen):
+    """从一页列表页的 HTML 里解析出新闻条目。
+
+    参数 seen 是"已经出现过的相对链接"集合，用来去重。
+
+    返回列表，每个元素是字典：
+        {"url": 绝对网址, "title": 标题, "meta": 日期原文, "summary": 摘要}
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    results = []
+
+    container = soup.select_one(NEWS_LIST_SELECTOR)   # 找到新闻列表容器
+
+    if container is not None:
+        # ---- 正常情况：按真实结构，一条一条解析 ----
+        for item in container.select(NEWS_ITEM_SELECTOR):
+            # 标题链接在 div.news_title 里面（外层还有一个只有图片的链接）
+            a_tag = item.select_one("div.news_title a")
+            if a_tag is None:
+                a_tag = item.find("a", href=ARTICLE_URL_PATTERN)
+            if a_tag is None or "href" not in a_tag.attrs:
+                continue
+
+            href = a_tag["href"]
+            if href in seen:
+                continue
+            seen.add(href)
+
+            # 日期在 div.news_meta 里，例如 "十一月 30, 2026"
+            date_tag = item.select_one("div.news_meta")
+            meta_text = date_tag.get_text(" ", strip=True) if date_tag else ""
+
+            # 列表页本身就带一段摘要，正好可以当备用
+            summary_tag = item.select_one("div.news_text")
+            summary = summary_tag.get_text(" ", strip=True) if summary_tag else ""
+
+            results.append({
+                "url": urljoin(BASE_URL, href),
+                "title": (a_tag.get("title") or a_tag.get_text(strip=True)).strip(),
+                "meta": meta_text,
+                "summary": summary,
+            })
+
+    else:
+        # ---- 兜底情况：网页改版了，就退回到"按链接规律找，并排除导航栏" ----
+        for a_tag in soup.find_all("a", href=ARTICLE_URL_PATTERN):
+            href = a_tag["href"]
+            if href in seen or is_navigation_link(a_tag):
+                continue
+            seen.add(href)
+
+            block = a_tag.find_parent("div", class_=re.compile("news-item|item-box")) \
+                or a_tag.find_parent("li") or a_tag.parent
+            meta_text = block.get_text(" ", strip=True) if block else ""
+
+            results.append({
+                "url": urljoin(BASE_URL, href),
+                "title": (a_tag.get("title") or a_tag.get_text(strip=True)).strip(),
+                "meta": meta_text,
+                "summary": "",
+            })
+
+    return results
+
+
+def is_navigation_link(a_tag):
+    """判断一个 <a> 是不是在导航栏里（导航栏里也有文章链接，要排除掉）。"""
+    for parent in a_tag.parents:
+        if parent.name in ("nav", "header", "footer"):
+            return True
+        classes = " ".join(parent.get("class") or [])
+        if any(word in classes for word in ("menu", "ernav", "navigation", "offcanvas")):
+            return True
+    return False
+
+
 def collect_article_links(session, target_count):
     """翻列表页，收集最新的 target_count 篇文章的链接。
 
-    列表页上每条新闻的结构大致是：
-        <li>
-          <a href="/en/2026/1201/c640a61055/page.htm" title="标题">标题</a>
-          <span>十一月 30, 2026</span>
-        </li>
+    列表页一页大约 12 条，抓 50 篇需要翻 5 页。
 
-    返回一个列表，每个元素是字典：
-        {"url": 绝对网址, "title": 列表页上的标题, "meta": 列表页上这条的整段文字}
+    返回每个元素的字典：
+        {"url": 绝对网址, "title": 标题, "meta": 日期原文, "summary": 摘要}
     """
     links = []       # 收集到的结果
-    seen = set()     # 已经见过的链接，用来去重（同一篇文章在列表页可能出现两次）
+    seen = set()     # 已经见过的链接，用来去重
     page_number = 1
 
     while page_number <= MAX_PAGES and len(links) < target_count:
@@ -152,46 +294,23 @@ def collect_article_links(session, target_count):
         if html is None:
             break                       # 这一页下载失败，就不再往后翻了
 
-        soup = BeautifulSoup(html, "html.parser")
+        page_items = parse_list_page(html, seen)
 
-        # find_all 用正则匹配 href 属性，只留下符合文章规律的 <a> 标签
-        new_links = 0
-        for a_tag in soup.find_all("a", href=ARTICLE_URL_PATTERN):
-            href = a_tag["href"]
+        # 只保留到目标数量为止
+        need = target_count - len(links)
+        links.extend(page_items[:need])
 
-            # 去重：已经出现在前面的页面里了
-            if href in seen:
-                continue
-            seen.add(href)
+        print(f"    列表第 {page_number} 页：新增 {min(len(page_items), need)} 条，"
+              f"累计 {len(links)} 条")
 
-            # 标题优先用 title 属性（有些 <a> 里面只有图片，没有文字）
-            title = a_tag.get("title") or a_tag.get_text(strip=True) or ""
-
-            # 找到这条新闻外层的 <li>，从里面取出日期文字
-            li_tag = a_tag.find_parent("li")
-            if li_tag is None and a_tag.parent is not None:
-                li_tag = a_tag.parent.parent    # 万一不是 li 结构，往上退两层再试
-            meta_text = li_tag.get_text(" ", strip=True) if li_tag else ""
-
-            links.append({
-                "url": urljoin(BASE_URL, href),   # 相对路径转成完整网址
-                "title": title.strip(),
-                "meta": meta_text,
-            })
-            new_links += 1
-
-            if len(links) >= target_count:
-                break
-
-        print(f"    列表第 {page_number} 页：新增 {new_links} 条，累计 {len(links)} 条")
-
-        if new_links == 0:
+        if not page_items:
             break                       # 这一页没有新链接，说明已经翻到底了
 
         page_number += 1
         sleep_a_moment()
 
     return links
+
 
 
 # ============================================================
@@ -248,14 +367,20 @@ def parse_date(text):
 
 
 def find_title(soup, title_from_list):
-    """找文章标题：优先用列表页给的标题，其次是网页里的 <h1>。"""
+    """找文章标题：优先用列表页给的标题，其次是网页里的 <h1> / <title>。"""
     if title_from_list:
         return title_from_list
 
+    # 这个网站的文章页没有 <h1>，所以 <title> 是主要兜底
     for css_selector in ["h1", "div.article-title", "title"]:
         tag = soup.select_one(css_selector)
         if tag:
             text = tag.get_text(" ", strip=True)
+            # 去掉 <title> 里常见的站名后缀，例如 "xxx - South China University of Technology"
+            text = re.sub(
+                r"\s*[-–|]\s*(SCUT|South China University of Technology).*$",
+                "", text, flags=re.IGNORECASE,
+            ).strip()
             if len(text) > 3:
                 return text
     return "（无标题）"
@@ -334,7 +459,7 @@ def text_from_node(node):
     return tidy_text(text)
 
 
-def parse_article(html, url, title_from_list, meta_text):
+def parse_article(html, url, title_from_list, meta_text, summary_from_list=""):
     """把一篇网页的 HTML 解析成一篇结构化的文章（字典）。"""
     soup = BeautifulSoup(html, "html.parser")
 
@@ -342,8 +467,10 @@ def parse_article(html, url, title_from_list, meta_text):
     date = find_date(soup, meta_text)
     content = extract_content(soup)      # 注意：这个函数会删标签，所以放在最后调用
 
-    # 摘要：取正文第一行，最多 200 个字
-    summary = content.split("\n")[0][:200] if content else ""
+    # 摘要：优先取正文第一行；正文没抓到时就用列表页上那段简介
+    summary = content.split("\n")[0][:200] if content else summary_from_list[:200]
+    if not content and summary_from_list:
+        content = summary_from_list      # 至少别让这条记录完全没内容
 
     return {
         "id": url_to_id(url),
@@ -390,6 +517,21 @@ def main():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     RAW_DIR.mkdir(parents=True, exist_ok=True)
 
+    # 允许临时指定抓几篇，用来快速测试网络是否通：
+    #     python src/crawler.py 3   ← 只抓 3 篇
+    #     python src/crawler.py     ← 抓满 50 篇
+    target_count = TARGET_COUNT
+    if len(sys.argv) > 1 and sys.argv[1].isdigit():
+        target_count = int(sys.argv[1])
+
+    # 开头先报一下自己是谁、要干什么，确认程序真的跑起来了
+    print("=" * 60)
+    print("SCUT 英文新闻爬虫")
+    print(f"  目标网站：{LIST_URL}")
+    print(f"  目标篇数：{target_count}")
+    print(f"  保存位置：{DATA_DIR}")
+    print("=" * 60)
+
     # 1. 读取已经下载过的文章
     old_articles = load_saved_articles()
     downloaded_urls = {article["url"] for article in old_articles}
@@ -398,8 +540,9 @@ def main():
     session = build_session()
 
     # 2. 从列表页收集最近 50 篇文章的链接
-    print(f"\n[第 1 步] 收集列表页链接（目标 {TARGET_COUNT} 篇）...")
-    links = collect_article_links(session, TARGET_COUNT)
+    print(f"\n[第 1 步] 收集列表页链接（目标 {target_count} 篇）...")
+    print(f"         正在请求：{list_page_url(1)}")
+    links = collect_article_links(session, target_count)
     if not links:
         print("[错误] 一个链接都没拿到，请检查网络或网址是否变了。")
         return
@@ -417,34 +560,44 @@ def main():
     # 4. 一篇一篇下载、解析
     print("\n[第 3 步] 开始下载文章 ...")
     new_articles = []
-    for index, item in enumerate(todo, start=1):
-        article_id = url_to_id(item["url"])
-        raw_file = RAW_DIR / f"{article_id}.html"
+    try:
+        for index, item in enumerate(todo, start=1):
+            article_id = url_to_id(item["url"])
+            raw_file = RAW_DIR / f"{article_id}.html"
 
-        # 4.1 如果原始网页已经存在，就直接读本地文件，不再联网（也算一种"已下载"）
-        if raw_file.exists():
-            html = raw_file.read_text(encoding="utf-8")
-            source = "本地"
-        else:
-            html = download_page(session, item["url"])
-            if html is None:
-                print(f"    [{index}/{len(todo)}] 跳过：{item['url']}")
-                continue
-            raw_file.write_text(html, encoding="utf-8")
-            source = "网络"
+            # 4.1 如果原始网页已经存在，就直接读本地文件，不再联网（也算一种"已下载"）
+            if raw_file.exists():
+                html = raw_file.read_text(encoding="utf-8")
+                source = "本地"
+            else:
+                # 下载前先把这一行打出来，这样即使网络卡住，
+                # 你也能看出程序是停在哪一篇上，而不是"没反应"
+                print(f"    [{index}/{len(todo)}] 正在下载：{item['url']}")
+                html = download_page(session, item["url"])
+                if html is None:
+                    print(f"    [{index}/{len(todo)}] 跳过（下载失败）")
+                    continue
+                raw_file.write_text(html, encoding="utf-8")
+                source = "网络"
 
-        # 4.2 解析这一篇
-        article = parse_article(html, item["url"], item["title"], item["meta"])
-        new_articles.append(article)
+            # 4.2 解析这一篇
+            article = parse_article(
+                html, item["url"], item["title"], item["meta"],
+                item.get("summary", ""),
+            )
+            new_articles.append(article)
 
-        # 正文为空说明解析规则没匹配上，提醒一下方便排查
-        warning = "" if article["content"] else "   <-- 警告：正文为空"
-        print(f"    [{index}/{len(todo)}] {source}  {article['date']}  "
-              f"{article['title'][:45]}{warning}")
+            # 正文为空说明解析规则没匹配上，提醒一下方便排查
+            warning = "" if article["content"] else "   <-- 警告：正文为空"
+            print(f"    [{index}/{len(todo)}] {source}  {article['date']}  "
+                  f"{article['title'][:45]}{warning}")
 
-        # 4.3 只有真的联网了才需要休息一下
-        if source == "网络":
-            sleep_a_moment()
+            # 4.3 只有真的联网了才需要休息一下
+            if source == "网络":
+                sleep_a_moment()
+    except KeyboardInterrupt:
+        # 按了 Ctrl+C：把已经下好的部分保存下来，不要白跑
+        print("\n[中断] 收到 Ctrl+C，先保存已经下载的部分 ...")
 
     # 5. 合并新旧数据，按日期从新到旧排序，保存
     all_articles = old_articles + new_articles

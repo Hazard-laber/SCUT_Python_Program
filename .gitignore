@@ -1,0 +1,11 @@
+# Python 运行时产生的缓存
+__pycache__/
+*.py[cod]
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# 编辑器
+.idea/
