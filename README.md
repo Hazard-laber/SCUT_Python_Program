@@ -2,11 +2,12 @@
 
 信息处理课程期末项目 · Task 1 ~ Task 5
 
-从华南理工大学英文官网新闻栏目采集 50 篇文章，经清洗入库、建立索引后，通过网页界面提供检索服务。
+从华南理工大学英文官网新闻栏目采集站点上的全部新闻（当前共 120 篇），经清洗入库、建立索引后，通过网页界面提供检索服务。
 
 > **当前状态**：采集（Task 1）、清洗入库（Task 2）、索引检索（Task 3）三个模块留空给队友实现；
 > 网页界面（Task 4）代码已就位，但**界面仍需调整**（见第七节）。
-> 数据（50 篇 news.json + 50 条 SQLite）已备好，因此 Task 2/3 都可以离线开发、不依赖网络。
+> 数据（当前 50 篇 news.json + 50 条 SQLite，抓完全部新闻后约 120 篇）已备好，
+> 因此 Task 2/3 都可以离线开发、不依赖网络。
 >
 > ⚠️ **现在 `python run_web.py` 还启动不了**——界面层依赖 `src/search.py`，需要先完成 Task 3。
 
@@ -16,12 +17,12 @@
 
 | 任务 | 文件 | 状态 | 说明 |
 |---|---|---|---|
-| Task 1 采集 | `src/crawler.py` | ❌ **待实现** | 抓取 50 篇新闻 → `data/news.json` |
+| Task 1 采集 | `src/crawler.py` | ❌ **待实现** | 抓取站点**全部未采集**的新闻 → `data/news.json` |
 | Task 2 清洗入库 | `src/build_database.py` | ❌ **待实现** | `news.json` → 清洗 → `data/scut_news.db` |
 | Task 3 索引检索 | `src/search.py` | ❌ **待实现** | BM25 + LSA，网页的数据来源 |
 | Task 4 界面 | `src/web/app.py` + `templates/` + `static/` | ⚠️ **已实现，仍需调整** | 页面能写出来，但要等 Task 3 才能真正跑通 |
 | Task 5 集成 | `run_web.py` | ✅ 已完成 | 会检查模块缺失并给出提示 |
-| 数据 | `data/news.json`、`data/raw/`、`data/scut_news.db` | ✅ 已完成 | 50 篇，2026-06-18 ~ 2026-11-30 |
+| 数据 | `data/news.json`、`data/raw/`、`data/scut_news.db` | ✅ 已完成 | 当前 50 篇（2026-06-18 ~ 2026-11-30）；Task 1 抓完后应达 ≈120 篇 |
 | 文档 | `docs/` | ✅ 已完成 | 报告素材与界面截图（截图对应已实现的 UI） |
 
 依赖链（箭头方向是「谁需要谁」）：
@@ -70,9 +71,9 @@ final_program/
 │       └── static/            # css/style.css、js/app.js
 │
 ├── data/                      # 数据，只读不写逻辑
-│   ├── news.json              # 50 篇结构化数据
-│   ├── raw/                   # 50 个原始 HTML（离线重解析用）
-│   └── scut_news.db           # SQLite，50 条
+│   ├── news.json              # 当前 50 篇（Task 1 抓完后约 120 篇）
+│   ├── raw/                   # 每篇一个原始 HTML（离线重解析用）
+│   └── scut_news.db           # SQLite，当前 50 条
 │
 └── docs/
     ├── README.md              # 报告与截图说明
@@ -186,8 +187,8 @@ CREATE INDEX IF NOT EXISTS idx_news_title ON news(title);
 #### 验收
 
 ```powershell
-python src/build_database.py      # 第一次：写入 50 条
-python src/build_database.py      # 第二次：仍然是 50 条（幂等）
+python src/build_database.py      # 第一次：写入 N 条（当前 50 条，抓满后约 120 条）
+python src/build_database.py      # 第二次：条数不变（幂等）
 
 python -c "import sqlite3;c=sqlite3.connect('data/scut_news.db');print(c.execute('select count(*) from news').fetchone());print(c.execute('select substr(content,1,120) from news limit 1').fetchone())"
 ```
@@ -196,42 +197,76 @@ python -c "import sqlite3;c=sqlite3.connect('data/scut_news.db');print(c.execute
 
 ---
 
-## 四、Task 1：`src/crawler.py` 采集契约
+## 四、Task 1：`src/crawler.py` 采集契约（待实现）
+
+### 目标
+
+**抓取站点上所有尚未采集的新闻**，而不是只抓最近 N 篇。
+首次运行要遍历全部列表页、把没采过的文章全部下载下来；再次运行只补新增的（增量更新）。
+
+### 站点规模（2026-12-07 实测，可作为验收基准）
+
+| 项 | 数值 |
+|---|---|
+| 列表页 | `https://www.scut.edu.cn/en/Newsw/list.htm`，翻页规则 `list.htm` → `list2.htm` → … |
+| 每页条数 | 12 条 |
+| 总页数 | **10 页**（第 11 页返回 404，以此判断“没有下一页”） |
+| 站点文章总数 | **120 篇** |
+| `data/news.json` 现状 | **50 篇**（2026-06-18 ~ 2026-11-30） |
+| 预期首次运行新增 | ≈ **70 篇**，抓完总数 ≈ 120 篇 |
 
 ### 运行方式
 
 ```powershell
-python src/crawler.py        # 抓满 50 篇
-python src/crawler.py 3      # 只抓 3 篇，快速验证网络
+python src/crawler.py        # 抓取所有未采集的新闻（首次约 70 篇）
+python src/crawler.py 3      # 调试用：本次最多抓 3 篇（是“本次上限”，不是目标总数）
 ```
 
 ### 输入 / 输出
 
 | 项 | 内容 |
 |---|---|
-| 输入 | 网络：`https://www.scut.edu.cn/en/Newsw/list.htm`（列表页 `list.htm` → `list2.htm` …，每页 12 条） |
+| 输入 | 网络：新闻列表页序列 `list.htm`、`list2.htm` … |
 | 输出 1 | `data/news.json`（格式与写入规则见 3.1） |
 | 输出 2 | `data/raw/<id>.html` |
-| 标准输出 | 进度日志，逐篇打印“正在下载 / 跳过 / 标题截断” |
+| 标准输出 | 进度日志，以及结束时的汇总：`列表 M 页 / 站点 N 篇 / 本次新增 K 篇 / 当前总计 T 篇` |
 
 ### 必须做到的行为（验收点）
 
-1. **只取新闻条目**：列表容器是 `div.right-nr.column-news-list`，只解析里面的链接，
-   不要抓导航栏、页脚的链接；
-2. **识别文章 URL**：正则 `/en/\d{4}/\d{4}/c\d+a\d+/page\.htm$`；
-3. **防重复两级**：先比对 `news.json` 的 `url`；再看 `data/raw/<id>.html` 是否存在，
+1. **翻完所有页**：从 `list.htm` 开始逐页递增，直到某页请求失败（404）**且**当前页容器内
+   没有文章链接为止。不要写死「抓 50 篇」这种目标数量；可以设一个安全上限（如 200 页）
+   防止死循环，但正常流程应由页面本身决定何时结束；
+2. **只取新闻条目**：列表容器是 `div.right-nr.column-news-list`，只解析里面的链接，
+   不要抓导航栏、页脚的链接。注意**同一篇文章会出现两次链接**（标题 + 缩略图），
+   按 `article_id` 去重，否则每页会被算成 24 条；
+3. **识别文章 URL**：正则 `/en/\d{4}/\d{4}/c\d+a\d+/page\.htm$`；
+4. **只下载没采过的**：先比对 `news.json` 的 `url`；再看 `data/raw/<id>.html` 是否存在，
    存在就直接读本地文件、不再发请求；
-4. **礼貌爬取**：串行请求，间隔 1~2 秒随机；连接超时 5s / 读取超时 20s；
-5. **容错**：单篇失败打印并跳过，不影响整体；`Ctrl+C` 中断时把已抓到的部分先存盘；
-6. **可重复运行**：第二次运行只补新增文章，不产生重复记录。
+5. **礼貌爬取**：串行请求，间隔 1~2 秒随机；连接超时 5s / 读取超时 20s；
+6. **容错**：单篇失败打印并跳过，不影响整体；`Ctrl+C` 中断时把已抓到的部分先存盘；
+7. **增量**：第二次运行新增应为 0 篇，条数不变。
 
 ### 自检与验收
 
 ```powershell
-python src/check_env.py                        # 依赖/网络/解析逐项检查
-python src/crawler.py 3                        # 应打印 3 篇，news.json 条数不减少
-python -c "import json;print(len(json.load(open('data/news.json',encoding='utf-8'))))"
+python src/check_env.py        # 依赖/网络/解析逐项检查
+
+# 第一次：应新增约 70 篇，结束时打印汇总
+python src/crawler.py
+python -c "import json;d=json.load(open('data/news.json',encoding='utf-8'));print('总数',len(d),'｜唯一 url',len({a['url'] for a in d}))"
+
+# 第二次：应新增 0 篇，条数不变（增量生效）
+python src/crawler.py
+
+# 只抓 3 篇（调试用）
+python src/crawler.py 3
 ```
+
+验收通过的标准：
+
+- `news.json` 总数 ≈ **120**，且 `唯一 url` 数量 == 总数（没有重复）；
+- 第二次运行输出「本次新增 0 篇」；
+- `data/raw/` 下的 html 数量与 `news.json` 条数一致。
 
 > `src/check_env.py` 会复用 `crawler.py` 里的 `LIST_URL`、`build_session()`、
 > `parse_list_page()`、`parse_article()` 这几个名字。如果你的实现结构不同，
@@ -245,7 +280,9 @@ python -c "import json;print(len(json.load(open('data/news.json',encoding='utf-8
 
 ## 五、Task 3：`src/search.py` 检索契约（待实现）
 
-> 前置：`data/scut_news.db` 已存在（50 条）。检索模块直接读库，不碰网络。
+> 前置：`data/scut_news.db` 已存在（当前 50 条）。检索模块直接读库，不碰网络。
+> 注意：Task 1 抓完新文章后，必须重跑 Task 2 重建数据库，否则检索到的还是旧的 50 篇。
+> 语料会从 50 篇涨到约 120 篇，索引规模随之变大，`stats()["articles"]` 应相应变化。
 
 ### 必须导出的 4 个名字
 
@@ -314,7 +351,8 @@ engine.reload() -> dict          # 数据更新后重建索引
 
 ### 性能要求
 
-`SearchEngine()` 建索引应在 **1 秒内**（50 篇、~1 万词）；单次查询 10 毫秒级。
+`SearchEngine()` 建索引应在 **1 秒内**（当前 50 篇 ~1 万词；抓满后约 120 篇、2~3 万词，
+仍应在这个量级）；单次查询 10 毫秒级。
 界面层用 `get_engine()` 单例，绝不能在每次请求里新建引擎。
 
 ### 验收
@@ -536,6 +574,7 @@ python src/build_database.py   # Task 2：重建数据库（读 news.json）
 | `警告：正文为空` | 网页结构变了 | 用 `data/raw/<id>.html` 离线调试选择器 |
 | 日期为 `null` | 日期格式变了 | 补 `parse_date` 的匹配规则 |
 | 搜索结果为空 | 索引没建好或库是空的 | 访问 `/healthz` 看 `articles` 是否为 50 |
+| 抓完新文章但搜不到 | 数据库还是旧的 50 条 | 重跑 Task 2 重建 `scut_news.db` 后再启动网页 |
 | `python run_web.py` 打印模块清单就退出 | 缺 `src/search.py`（运行必需） | 先完成 Task 3，见第五节 |
 | `ModuleNotFoundError: No module named 'src.build_database'` | Task 2 还没实现 | 见 3.4 入库契约；数据文件已在仓库里，不影响界面 |
 | 页面能开但界面样式不对 | 静态文件路径或缓存 | `Ctrl+F5` 强刷；确认 `templates/`、`static/` 与 `app.py` 同层 |
