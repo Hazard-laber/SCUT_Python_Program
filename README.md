@@ -4,9 +4,11 @@
 
 从华南理工大学英文官网新闻栏目采集 50 篇文章，经清洗入库、建立索引后，通过网页界面提供检索服务。
 
-> **当前状态**：数据、清洗入库、索引检索、网页界面全部可用，`python run_web.py` 即可启动；
-> 只剩爬虫（Task 1）留空给队友实现——现有 50 篇数据已经够跑通整个系统。
-> 所有对外接口的签名、数据格式、验收方法都写在下面，改代码前先看对应章节。
+> **当前状态**：采集（Task 1）、清洗入库（Task 2）、索引检索（Task 3）三个模块留空给队友实现；
+> 网页界面（Task 4）代码已就位，但**界面仍需调整**（见第七节）。
+> 数据（50 篇 news.json + 50 条 SQLite）已备好，因此 Task 2/3 都可以离线开发、不依赖网络。
+>
+> ⚠️ **现在 `python run_web.py` 还启动不了**——界面层依赖 `src/search.py`，需要先完成 Task 3。
 
 ---
 
@@ -15,28 +17,35 @@
 | 任务 | 文件 | 状态 | 说明 |
 |---|---|---|---|
 | Task 1 采集 | `src/crawler.py` | ❌ **待实现** | 抓取 50 篇新闻 → `data/news.json` |
-| Task 2 清洗入库 | `src/build_database.py` | ✅ 已完成 | 产出 `data/scut_news.db` |
-| Task 3 索引检索 | `src/search.py` | ✅ 已完成 | BM25 + LSA 混合检索 |
-| Task 4 界面 | `src/web/app.py` + `templates/` + `static/` | ✅ 已完成 | Flask 后端 + 5 个页面 |
-| Task 5 集成 | `run_web.py` | ✅ 已完成 | `python run_web.py` 启动 |
+| Task 2 清洗入库 | `src/build_database.py` | ❌ **待实现** | `news.json` → 清洗 → `data/scut_news.db` |
+| Task 3 索引检索 | `src/search.py` | ❌ **待实现** | BM25 + LSA，网页的数据来源 |
+| Task 4 界面 | `src/web/app.py` + `templates/` + `static/` | ⚠️ **已实现，仍需调整** | 页面能写出来，但要等 Task 3 才能真正跑通 |
+| Task 5 集成 | `run_web.py` | ✅ 已完成 | 会检查模块缺失并给出提示 |
 | 数据 | `data/news.json`、`data/raw/`、`data/scut_news.db` | ✅ 已完成 | 50 篇，2026-06-18 ~ 2026-11-30 |
-| 文档 | `docs/` | ✅ 已完成 | 报告素材与界面截图 |
+| 文档 | `docs/` | ✅ 已完成 | 报告素材与界面截图（截图对应已实现的 UI） |
 
-模块之间的依赖链：
+依赖链（箭头方向是「谁需要谁」）：
 
 ```
-crawler.py（待实现）→ news.json → build_database.py（已完成）→ scut_news.db
-                                                                    ↓
-                                                          search.py（已完成，读库建索引）
-                                                                    ↓
-                                                          web/app.py（已完成，调用检索）
+crawler.py（待实现）→ news.json → build_database.py（待实现）→ scut_news.db
+                                                                     ↓
+                                                           search.py（待实现，读库建索引）
+                                                                     ↓
+                                                           web/app.py（已实现，调检索）
+                                                                     ↓
+                                                           run_web.py（启动入口）
 ```
 
-> 爬虫的参考实现还在 git 历史里（提交 `17573ae`）：
+**所以顺序是 Task 1 → 2 → 3 → 4 才能端到端跑通**，但 Task 2/3/4 都可以并行开发：
+数据文件已经在仓库里，谁都不用等谁写爬虫。
+
+> 三个模块的参考实现都在 git 历史里（提交 `17573ae`）：
 > ```powershell
 > git show 17573ae:src/crawler.py
+> git show 17573ae:src/build_database.py
+> git show 17573ae:src/search.py
 > ```
-> 建议让队友先自己写一版，卡住再对照。
+> 建议先自己写一版，卡住再对照。
 
 ---
 
@@ -51,10 +60,10 @@ final_program/
 ├── src/
 │   ├── __init__.py
 │   ├── crawler.py             # 【待实现】Task 1 采集
-│   ├── build_database.py      # 【已完成】Task 2 清洗入库
-│   ├── search.py              # 【已完成】Task 3 索引与检索
+│   ├── build_database.py      # 【待实现】Task 2 清洗入库
+│   ├── search.py              # 【待实现】Task 3 索引与检索
 │   ├── check_env.py           # 环境自检（依赖 crawler.py）
-│   └── web/                   # 【已完成】Task 4 界面
+│   └── web/                   # 【已实现，仍需调整】Task 4 界面
 │       ├── __init__.py
 │       ├── app.py             # Flask 实例 app + 6 条路由
 │       ├── templates/         # base / index / results / detail / stats / 404
@@ -144,11 +153,46 @@ CREATE INDEX IF NOT EXISTS idx_news_title ON news(title);
 | `word_count` | 正文英文词数 |
 | `stored_at` | 入库时间 |
 
-初始化/重建（已实现，无需改动）：
+### 3.4 Task 2：`src/build_database.py` 入库契约
+
+**这个模块把 `news.json` 变成 `scut_news.db`，是 Task 3 的数据来源。**
+
+| 项 | 内容 |
+|---|---|
+| 运行 | `python src/build_database.py`（无参数） |
+| 输入 | `data/news.json` |
+| 输出 | `data/scut_news.db`，表结构与索引见 3.3（不存在就建表） |
+| 标准输出 | 逐条进度 + 最后汇总「写入 N 条 / 跳过 M 条」 |
+
+#### 必须做到的事
+
+1. **幂等**：反复运行不产生重复记录。`url` 和 `article_id` 都设 `UNIQUE`，
+   配合 `INSERT OR REPLACE`，第二次运行只是更新既有行，条数不变。
+2. **文本清洗**（这是 Task 2 的核心，也是报告里要写的部分）：
+   - 去掉 HTML 标签（残留的 `<p>`、`&nbsp;` 等）；
+   - 还原 HTML 实体（`&amp;` → `&`、`&#39;` → `'`、`&quot;` → `"`）；
+   - 删除零宽字符（`\u200b`、`\ufeff`）和多余空白（连续空格/制表符合并为一个空格）；
+   - 段落之间统一用 `\n` 分隔，段落内不换行。
+3. **派生字段**：
+   - `summary`：正文第一段，超过 200 字符截断；
+   - `word_count`：正文英文单词数（正则 `[A-Za-z][A-Za-z'-]*` 计数即可）；
+   - `stored_at`：入库时间，`YYYY-MM-DD HH:MM:SS`。
+4. **校验与容错**：`title` 为空或 `content` 为空的记录跳过并打印警告；
+   `date` 不是 `YYYY-MM-DD` 就存 `NULL`，不要中断整个流程。
+5. **路径不能写死成相对路径**：用
+   `Path(__file__).resolve().parent.parent / "data" / "scut_news.db"`，
+   否则在别的目录下运行会找不到文件。
+
+#### 验收
 
 ```powershell
-python src/build_database.py        # 读 news.json，写/更新 scut_news.db
+python src/build_database.py      # 第一次：写入 50 条
+python src/build_database.py      # 第二次：仍然是 50 条（幂等）
+
+python -c "import sqlite3;c=sqlite3.connect('data/scut_news.db');print(c.execute('select count(*) from news').fetchone());print(c.execute('select substr(content,1,120) from news limit 1').fetchone())"
 ```
+
+输出里不应出现 `<p>`、`&amp;`、`&nbsp;` —— 出现说明清洗没做干净。
 
 ---
 
@@ -199,7 +243,7 @@ python -c "import json;print(len(json.load(open('data/news.json',encoding='utf-8
 
 ---
 
-## 五、Task 3：`src/search.py` 检索契约（已实现）
+## 五、Task 3：`src/search.py` 检索契约（待实现）
 
 > 前置：`data/scut_news.db` 已存在（50 条）。检索模块直接读库，不碰网络。
 
@@ -284,9 +328,11 @@ python src/search.py "clean energy" --top 5 --mode bm25
 
 ---
 
-## 六、Task 4：`src/web/app.py` 界面契约（已实现）
+## 六、Task 4：`src/web/app.py` 界面契约（已实现，仍需调整）
 
-> 前置：`src/search.py` 已实现。启动入口 `run_web.py` 已经写好，会自动 `import app`。
+> **前置**：`src/search.py` 必须先实现，否则 `python run_web.py` 只会打印模块缺失清单。
+> 界面代码本身已经完整（`app.py` + 6 模板 + css/js），调整清单见本节末尾的
+> **「⚠️ 界面仍需调整」**。
 
 ### 必须导出的名字
 
@@ -394,16 +440,63 @@ curl.exe -o NUL -w "%{http_code}" http://127.0.0.1:5000/article/notexist  # 应 
 
 ---
 
+### ⚠️ 界面仍需调整
+
+页面代码（`app.py` + 6 个模板 + `style.css` + `app.js`）已经写好了，**能跑通就意味着满足课程要求**，
+但它只是「够用」的水准，还需要继续打磨。接手前先明确：
+
+**前提**：`src/search.py` 必须存在，否则 `python run_web.py` 只会打印模块缺失清单，页面出不来。
+
+待调整的地方（按优先级）：
+
+| 优先级 | 项 | 现状 | 改成什么 |
+|---|---|---|---|
+| 高 | 移动端布局 | 只在 1360px 宽度下检查过，720px 以下是简单压缩 | 真机或 DevTools 逐页过一遍，分页条、日期筛选在小屏容易挤 |
+| 高 | 空态与错误态 | 只有 404 和「无结果」两个页面 | 补 500 页面、请求超时提示、非法 `article_id` 的文案 |
+| 中 | 结果卡片信息密度 | 排名、标题、片段、日期、三种得分全塞在一起 | 得分默认折叠、悬停展开，减少视觉噪音 |
+| 中 | 分页交互 | 纯链接跳转，整页刷新 | 可加骨架屏/加载态，或改成局部刷新（`/api/search` 已就绪） |
+| 中 | 无障碍 | 只有部分 `aria-label` | 补 `role`、焦点顺序、`<mark>` 的对比度 |
+| 低 | 视觉细节 | 系统字体、单一主色 | 统一间距刻度、补 hover/active 状态、加个 favicon |
+| 低 | 统计页图表 | CSS 画的长条，无刻度 | 加数值轴、tooltip，或换成图表库 |
+| 低 | 浏览器兼容 | 只在 Edge 上验证过 | 至少在 Chrome / Firefox 各点一遍 |
+
+调整时的红线（**不要动**）：
+
+- 6 条路由路径与参数名（`/api/search` 是外部契约，改了评测脚本会挂）；
+- `/api/search` 返回的 JSON 键名与结构；
+- `app` 变量名（`run_web.py` 直接 `import` 它）；
+- `templates/` 与 `static/` 的位置（必须和 `app.py` 同层）。
+
+改完记得更新 `docs/screenshots/` 里的截图——报告要用。
+
+---
+
 ## 七、安装与运行
 
 ```powershell
 pip install -r requirements.txt
 
-python run_web.py              # 启动网页，浏览器开 http://127.0.0.1:5000
+# 现在直接启动会提示缺少模块，这是预期的
+python run_web.py
+
+# 补齐 Task 3（src/search.py）之后才能正常启动：
+python run_web.py              # 浏览器开 http://127.0.0.1:5000
 python run_web.py 8000         # 换端口
 
-python src/build_database.py   # 重新生成数据库（读 news.json）
-python src/crawler.py          # Task 1 实现后：抓数据，已有数据会自动跳过
+# 其它命令（各自模块实现后可用）
+python src/crawler.py          # Task 1：抓数据，已有数据会自动跳过
+python src/build_database.py   # Task 2：重建数据库（读 news.json）
+```
+
+`run_web.py` 启动前会检查四个模块是否存在，缺哪个就打印对应的 README 章节：
+
+```
+  [未就绪] 缺少模块：src.search
+  模块状态：
+    [缺失] src/crawler.py             Task 1  网页采集  (非运行必需)
+    [缺失] src/build_database.py      Task 2  清洗入库  (非运行必需)
+    [缺失] src/search.py              Task 3  索引检索  (运行必需)
+    [就绪] src/web/app.py             Task 4  网页界面  (运行必需)
 ```
 
 > Windows 注意：如果 `python -c "print(1)"` 没有任何输出，说明命中了微软商店的占位程序，
@@ -443,4 +536,6 @@ python src/crawler.py          # Task 1 实现后：抓数据，已有数据会�
 | `警告：正文为空` | 网页结构变了 | 用 `data/raw/<id>.html` 离线调试选择器 |
 | 日期为 `null` | 日期格式变了 | 补 `parse_date` 的匹配规则 |
 | 搜索结果为空 | 索引没建好或库是空的 | 访问 `/healthz` 看 `articles` 是否为 50 |
-| `python run_web.py` 报 `缺少模块 src.web.app` | UI 文件被删了 | `git checkout 17573ae -- src/web/` 恢复 |
+| `python run_web.py` 打印模块清单就退出 | 缺 `src/search.py`（运行必需） | 先完成 Task 3，见第五节 |
+| `ModuleNotFoundError: No module named 'src.build_database'` | Task 2 还没实现 | 见 3.4 入库契约；数据文件已在仓库里，不影响界面 |
+| 页面能开但界面样式不对 | 静态文件路径或缓存 | `Ctrl+F5` 强刷；确认 `templates/`、`static/` 与 `app.py` 同层 |
