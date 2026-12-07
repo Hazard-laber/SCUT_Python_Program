@@ -66,7 +66,19 @@ if not libs_ok:
     sys.exit(1)
 
 # 复用爬虫里的配置和会话（含 TLS 兼容处理）
-import crawler as c
+#
+# 注意：crawler.py 需要由负责 Task 1 的同学实现。
+# 本脚本只用到它里面这几个名字：
+#     c.LIST_URL、c.build_session()、c.parse_list_page()、c.parse_article()
+# 如果实现方式不同，直接改这个文件即可，check_env 不属于对外契约。
+try:
+    import crawler as c
+except ModuleNotFoundError:
+    print("\n[跳过] src/crawler.py 还没有实现，无法继续检查网络与解析。")
+    print("       本脚本会复用它的 build_session / parse_list_page / parse_article，")
+    print("       请先完成 Task 1（见 README 的「Task 1」一节），")
+    print("       或者按自己的实现方式修改本文件后再运行。")
+    sys.exit(0)
 
 # ------------------------------------------------------------
 # 3. DNS 解析

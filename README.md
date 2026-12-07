@@ -1,240 +1,90 @@
 # SCUT 英文新闻检索系统
 
-信息处理课程期末项目 —— Task 1 ~ Task 5
+信息处理课程期末项目 · Task 1 ~ Task 5
 
-从华南理工大学英文官网新闻栏目采集最近 50 篇文章，经清洗入库、建立索引后，
-通过网页界面提供检索服务。
+从华南理工大学英文官网新闻栏目采集 50 篇文章，经清洗入库、建立索引后，通过网页界面提供检索服务。
 
-数据来源：<https://www.scut.edu.cn/en/Newsw/list.htm>
+> **本仓库当前是「骨架 + 接口契约」状态**：数据、数据库、清洗入库模块已完成，
+> 采集、检索、界面三个模块的代码已移除，留给队友实现。
+> 所有对外接口的签名、数据格式、验收方法都写在下面，照着实现即可对接。
 
 ---
 
-## 目录结构
+## 一、现在仓库里有什么
+
+| 任务 | 文件 | 状态 | 说明 |
+|---|---|---|---|
+| Task 1 采集 | `src/crawler.py` | ❌ **待实现** | 抓取 50 篇新闻 → `data/news.json` |
+| Task 2 清洗入库 | `src/build_database.py` | ✅ 已完成 | 可当参考实现读；产出 `data/scut_news.db` |
+| Task 3 索引检索 | `src/search.py` | ❌ **待实现** | BM25 + LSA，对外提供检索接口 |
+| Task 4 界面 | `src/web/app.py` + `templates/` + `static/` | ❌ **待实现** | Flask 后端 + 页面 |
+| Task 5 集成 | `run_web.py` | ✅ 已就绪 | 等 Task 4 补齐后即可启动 |
+| 数据 | `data/news.json`、`data/raw/`、`data/scut_news.db` | ✅ 已完成 | 50 篇，2026-06-18 ~ 2026-11-30 |
+| 文档 | `docs/` | ✅ 已完成 | 报告素材；`docs/screenshots/` 是**参考实现的界面效果图**，可照此实现 |
+
+三个待实现模块之间是**依赖链**，必须按顺序做：
+
+```
+crawler.py  →  news.json  →  build_database.py（已完成）→  scut_news.db
+                                                              ↓
+                                                    search.py（读库、建索引）
+                                                              ↓
+                                                    web/app.py（调用检索）
+```
+
+> 想参考之前的实现？三个模块的代码都在 git 历史里（提交 `17573ae`）：
+> ```powershell
+> git show 17573ae:src/search.py
+> git show 17573ae:src/crawler.py
+> git show 17573ae:src/web/app.py
+> ```
+> 但那是已完成版本，建议先自己写一版，实在卡住再看。
+
+---
+
+## 二、目录结构
 
 ```
 final_program/
-├── run_web.py             # 网页启动入口：python run_web.py
+├── run_web.py                 # 启动入口（已实现）：python run_web.py
+├── requirements.txt           # 依赖清单
+├── README.md                  # 本文件
+│
 ├── src/
 │   ├── __init__.py
-│   ├── crawler.py         # 爬虫主程序
-│   ├── check_env.py       # 环境自检脚本（网络/依赖/解析都查一遍）
-│   ├── build_database.py  # 文本处理 + 写入 SQLite
-│   ├── search.py          # 信息检索（BM25 + LSA 混合）
-│   └── web/               # 网页层
-│       ├── app.py         # Flask 后端（路由 / 检索 / 分页 / 高亮）
-│       ├── templates/     # Jinja2 模板：base/index/results/detail/stats/404
-│       └── static/        # css / js
-├── data/
-│   ├── news.json          # 50 篇文章的结构化数据（爬虫输出）
-│   ├── raw/               # 每篇文章的原始 HTML，用于调试和离线重解析
-│   └── scut_news.db       # SQLite 数据库（build_database.py 生成）
-├── docs/                  # 报告与截图
-├── requirements.txt
-└── README.md
+│   ├── crawler.py             # 【待实现】Task 1 采集
+│   ├── build_database.py      # 【已完成】Task 2 清洗入库
+│   ├── search.py              # 【待实现】Task 3 索引与检索
+│   ├── check_env.py           # 环境自检（依赖 crawler.py）
+│   └── web/                   # 【待实现】Task 4 界面
+│       ├── __init__.py
+│       ├── app.py             # ← 需要新建：Flask 实例 app + 6 条路由
+│       ├── templates/         # ← 需要新建：Jinja2 模板
+│       │   └── .gitkeep
+│       └── static/            # ← 需要新建：静态资源
+│           ├── css/.gitkeep
+│           └── js/.gitkeep
+│
+├── data/                      # 数据，只读不写逻辑
+│   ├── news.json              # 50 篇结构化数据
+│   ├── raw/                   # 50 个原始 HTML（离线重解析用）
+│   └── scut_news.db           # SQLite，50 条
+│
+└── docs/
+    ├── README.md              # 报告与截图说明
+    └── screenshots/           # 参考实现的界面截图
 ```
+
+**约定**：`templates/` 和 `static/` 必须和 `app.py` 同层。Flask 默认以 `app.py` 所在目录
+为根查找模板，放到项目根目录会报 `TemplateNotFound`。
 
 ---
 
-## 运行方法
+## 三、数据契约（所有模块共用的交换格式）
 
-### 1. 安装依赖
+### 3.1 `data/news.json`
 
-```bash
-pip install -r requirements.txt
-```
-
-> 注意：Windows 上直接敲 `python` 可能命中微软商店的占位程序（它不报错也不执行）。
-> 如果 `python -c "print(1)"` 没有任何输出，就改用 `py` 或先激活 conda 环境。
-
-### 2. 先自检（推荐）
-
-```bash
-python src/check_env.py
-```
-
-会逐项检查 Python 版本、依赖库、DNS、HTTPS 连接、列表页解析、文章页解析。
-
-### 3. 运行爬虫
-
-```bash
-python src/crawler.py        # 抓满 50 篇
-python src/crawler.py 3      # 只抓 3 篇，用于快速测试
-```
-
-程序会：
-
-1. 自动翻页（`list.htm` → `list2.htm` → …），每页 12 条
-2. 检查 `data/news.json`，**已下载的文章直接跳过，不会重复请求**
-3. 逐篇下载、解析标题 / 日期 / 正文，写入 `data/news.json`
-4. 每篇文章的原始网页存到 `data/raw/<编号>.html`
-
-再次运行只会补下新增的文章。
-
-### 4. 文本处理并写入 SQLite
-
-```bash
-python src/build_database.py
-```
-
-程序会读取 `data/news.json`，对文本做清洗（去 HTML 标签、还原 HTML 实体、清理零宽字符、合并空白、按段落整理），
-提取标题 / 日期 / 正文 / 链接，校验后写入 `data/scut_news.db`。
-
-`url` 是唯一键，所以**可以反复运行**：不会产生重复记录，只会更新已有记录。
-
-### 5. 启动网页界面
-
-```bash
-python run_web.py            # 默认 5000 端口
-python run_web.py 8000       # 换端口
-```
-
-然后在浏览器打开 <http://127.0.0.1:5000>。
-
-> 必须在**项目根目录**执行。直接 `python src/web/app.py` 会让 `from src.search import ...` 失败，
-> 因为那时 `sys.path[0]` 是 `src/web` 而不是项目根。
-
-启动时会打印语料规模和索引状态：
-
-```
-============================================================
-  SCUT English News Search  -  IR Web Interface
-  corpus : 50 articles  (2026-06-18 ~ 2026-11-30)
-  LSA    : enabled
-  url    : http://127.0.0.1:5000
-  stop   : Ctrl+C
-============================================================
-```
-
----
-
-## 网页界面（Task 4）
-
-### 页面
-
-| 路径 | 说明 |
-|---|---|
-| `/` | 首页：搜索框、示例查询、语料概览 |
-| `/search?q=&mode=&sort=&page=&date_from=&date_to=` | 结果页：分页、高亮、排序、模式切换、日期筛选 |
-| `/article/<article_id>` | 详情页：清洗后的正文与元数据 |
-| `/stats` | 统计页：按月发文量、三种模式说明 |
-| `/api/search?q=&mode=&page=` | JSON 接口 |
-| `/healthz` | 健康检查，返回文章数 |
-
-### 交互要点
-
-- **三种检索模式**在结果页顶部一键切换，URL 会同步变化（`?mode=bm25`），方便对比和写报告
-- **排序**支持「相关度」和「日期（新→旧）」
-- **日期筛选**限定语料区间，可与任意检索模式组合
-- **关键词高亮**：后端先 `escape()` 再插 `<mark>`，避免 XSS 和二次转义
-- **分页**在内存中切片，检索模块（`search.py`）的接口完全不需要改动
-- 空查询直接回首页，非法 `mode`/`page` 自动回落到默认值，不会出现 500
-
-### 设计边界
-
-网页层只做「HTTP 包装」：参数校验 → 调 `engine.search()` → 排序分页 → 渲染。
-打分、分词、索引全部留在 `search.py`，样式全部留在 `templates/` 与 `static/`。
-
----
-
-## 数据库结构
-
-数据库文件：`data/scut_news.db`，表名：`news`
-
-| 字段 | 类型 | 说明 |
-|---|---|---|
-| `id` | INTEGER | 自增主键 |
-| `article_id` | TEXT | 文章编号，唯一，取自网址的 `c…a…` 部分 |
-| `title` | TEXT | 标题，不能为空 |
-| `date` | TEXT | 发表日期，格式 `YYYY-MM-DD` |
-| `url` | TEXT | 原文链接，唯一（防重复的关键） |
-| `content` | TEXT | 正文，段落之间用 `\n` 分隔 |
-| `summary` | TEXT | 摘要，正文第一段，最多 200 字符 |
-| `word_count` | INTEGER | 正文英文词数 |
-| `crawled_at` | TEXT | 抓取时间 |
-| `stored_at` | TEXT | 入库时间 |
-
-索引：`idx_news_date`（按日期排）、`idx_news_title`（按标题查）。
-
-常用查询：
-
-```sql
--- 最新的 5 条
-SELECT date, title FROM news ORDER BY date DESC LIMIT 5;
-
--- 含某个关键词的文章
-SELECT date, title, url FROM news WHERE content LIKE '%international%' ORDER BY date DESC;
-
--- 按月统计发文数量
-SELECT substr(date, 1, 7) AS month, COUNT(*) FROM news GROUP BY month ORDER BY month;
-```
-
----
-
-## 信息检索接口（给 UI 用）
-
-`src/search.py` 用 **BM25 + LSA 混合**做检索，对 UI 只暴露一个稳定接口。
-
-### 三行接入
-
-```python
-from src.search import SearchEngine      # UI 在项目根目录时
-# from search import SearchEngine        # UI 在 src 目录下时
-
-engine = SearchEngine()                  # 建索引，约 120 ms，只做一次
-results = engine.search("international cooperation", top_k=10)
-
-for r in results:
-    print(r.rank, r.date, r.score, r.title, r.url)
-```
-
-### 参数
-
-| 参数 | 说明 |
-|---|---|
-| `query` | 自然语言查询，如 `"clean energy research"` |
-| `top_k` | 返回条数，默认 10，超出文章总数会自动截断 |
-| `mode` | `"hybrid"`（默认，BM25 0.7 + LSA 0.3）/ `"bm25"` / `"lsa"` |
-
-### 返回值 `List[SearchResult]`
-
-| 字段 | 说明 |
-|---|---|
-| `rank` | 名次，从 1 开始 |
-| `article_id` | 文章编号 |
-| `title` | 标题 |
-| `date` | 日期 `YYYY-MM-DD` |
-| `url` | 原文链接 |
-| `summary` | 摘要 |
-| `snippet` | 含查询词的正文片段（约 180 字），适合放在结果卡片里 |
-| `highlights` | 建议高亮的词列表 |
-| `score` / `score_bm25` / `score_lsa` | 混合分 / 单路分，方便演示对比 |
-
-`r.to_dict()` 可直接 `json.dumps` 给前端。
-
-### 其他方法
-
-| 方法 | 用途 |
-|---|---|
-| `engine.stats()` | 返回文章数、日期范围、LSA 是否可用 |
-| `engine.reload()` | 数据更新后重建索引 |
-| `get_engine()` | 全局单例，UI 里反复调用也不会重复建索引 |
-| `search(query, top_k)` | 函数式快捷入口 |
-
-### 命令行试跑
-
-```bash
-python src/search.py "international cooperation"
-python src/search.py "clean energy" --top 5 --mode bm25
-python src/search.py "nature paper" --json
-```
-
-> 依赖：`scikit-learn`（用于 LSA）。没装时程序自动降级为纯 BM25，并在启动时提示。
-
----
-
-## 数据格式
-
-`data/news.json` 是一个列表，每个元素：
+一个 JSON 数组，每个元素是一篇文章：
 
 ```json
 {
@@ -248,37 +98,353 @@ python src/search.py "nature paper" --json
 }
 ```
 
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| `id` | string | 文章编号，取自 URL 里的 `c...a...` 段，全库唯一 |
+| `url` | string | 原文链接，**去重的唯一依据** |
+| `title` | string | 非空 |
+| `date` | string \| null | `YYYY-MM-DD`；解析不出时为 `null` |
+| `content` | string | 正文，段落之间用 `\n` 分隔 |
+| `summary` | string | 摘要，取正文第一段，最多 200 字符 |
+| `crawled_at` | string | 抓取时间，`YYYY-MM-DD HH:MM:SS` |
+
+**写入规则**（`crawler.py` 必须遵守）：
+
+1. 与已有数组**合并**，不是覆盖；
+2. 按 `url` 去重，已存在的直接跳过，同一篇不重复写；
+3. 写盘前按 `date` 倒序排序（`null` 当空字符串处理）；
+4. `json.dump(..., ensure_ascii=False, indent=2)`，保证中文和缩进可读。
+
+### 3.2 `data/raw/<article_id>.html`
+
+每篇文章的原始网页，文件名就是 `id`。用途：解析规则改了以后不用重新联网。
+
+### 3.3 `data/scut_news.db`
+
+SQLite，表名 `news`（**已存在，只读即可**）：
+
+```sql
+CREATE TABLE IF NOT EXISTS news (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    article_id  TEXT UNIQUE,
+    title       TEXT NOT NULL,
+    date        TEXT,
+    url         TEXT NOT NULL UNIQUE,
+    content     TEXT NOT NULL,
+    summary     TEXT,
+    word_count  INTEGER,
+    crawled_at  TEXT,
+    stored_at   TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_news_date  ON news(date);
+CREATE INDEX IF NOT EXISTS idx_news_title ON news(title);
+```
+
 | 字段 | 说明 |
 |---|---|
-| `id` | 文章编号，取自网址的 `c…a…` 部分 |
-| `url` | 原文链接 |
-| `title` | 标题 |
-| `date` | 发布日期，统一为 `YYYY-MM-DD`；解析不出时为 `null` |
-| `content` | 正文，段落之间用 `\n` 分隔 |
-| `summary` | 摘要，取正文第一段，最多 200 字符 |
-| `crawled_at` | 抓取时间 |
+| `article_id` | 对应 news.json 里的 `id`，与网页路由 `/article/<article_id>` 一致 |
+| `date` | `YYYY-MM-DD`，可能为 `NULL` |
+| `content` | 已清洗：去标签、还原实体、去零宽字符、段落用 `\n` 分隔 |
+| `word_count` | 正文英文词数 |
+| `stored_at` | 入库时间 |
+
+初始化/重建（已实现，无需改动）：
+
+```powershell
+python src/build_database.py        # 读 news.json，写/更新 scut_news.db
+```
 
 ---
 
-## 实现要点
+## 四、Task 1：`src/crawler.py` 采集契约
 
-1. **按链接规律识别文章**：用正则 `/en/\d{4}/\d{4}/c\d+a\d+/page\.htm$` 匹配，
-   再限制在新闻列表容器 `div.right-nr.column-news-list` 内，避免把导航栏里的链接当成新闻。
-2. **两级防重复**：先比对 `news.json` 里的 URL；再检查 `data/raw/<id>.html` 是否存在，
-   存在就直接读本地文件，不发请求。
-3. **礼貌爬取**：串行请求，每次间隔 1–2 秒随机延时，遵守 robots.txt（仅禁止 `/previous/`、`/2011/`、`/2014/`）。
-4. **容错**：连接超时 5 秒 / 读取超时 20 秒，`raise_for_status()` 检查状态码，单篇失败跳过并记录，不影响整体。
-5. **TLS 兼容**：该站只支持 `AES256-SHA` 等老式加密套件，Python 3.10+ 自带的 OpenSSL 3
-   默认安全等级会拒绝，报 `SSLV3_ALERT_HANDSHAKE_FAILURE`。
-   程序里用自定义 `LegacyTLSAdapter` 把安全等级降到 1 解决（浏览器和 curl 本来就能访问）。
+### 运行方式
+
+```powershell
+python src/crawler.py        # 抓满 50 篇
+python src/crawler.py 3      # 只抓 3 篇，快速验证网络
+```
+
+### 输入 / 输出
+
+| 项 | 内容 |
+|---|---|
+| 输入 | 网络：`https://www.scut.edu.cn/en/Newsw/list.htm`（列表页 `list.htm` → `list2.htm` …，每页 12 条） |
+| 输出 1 | `data/news.json`（格式与写入规则见 3.1） |
+| 输出 2 | `data/raw/<id>.html` |
+| 标准输出 | 进度日志，逐篇打印“正在下载 / 跳过 / 标题截断” |
+
+### 必须做到的行为（验收点）
+
+1. **只取新闻条目**：列表容器是 `div.right-nr.column-news-list`，只解析里面的链接，
+   不要抓导航栏、页脚的链接；
+2. **识别文章 URL**：正则 `/en/\d{4}/\d{4}/c\d+a\d+/page\.htm$`；
+3. **防重复两级**：先比对 `news.json` 的 `url`；再看 `data/raw/<id>.html` 是否存在，
+   存在就直接读本地文件、不再发请求；
+4. **礼貌爬取**：串行请求，间隔 1~2 秒随机；连接超时 5s / 读取超时 20s；
+5. **容错**：单篇失败打印并跳过，不影响整体；`Ctrl+C` 中断时把已抓到的部分先存盘；
+6. **可重复运行**：第二次运行只补新增文章，不产生重复记录。
+
+### 自检与验收
+
+```powershell
+python src/check_env.py                        # 依赖/网络/解析逐项检查
+python src/crawler.py 3                        # 应打印 3 篇，news.json 条数不减少
+python -c "import json;print(len(json.load(open('data/news.json',encoding='utf-8'))))"
+```
+
+> `src/check_env.py` 会复用 `crawler.py` 里的 `LIST_URL`、`build_session()`、
+> `parse_list_page()`、`parse_article()` 这几个名字。如果你的实现结构不同，
+> 直接改 `check_env.py` 即可——它不属于对外契约。
+
+**已知坑**：该站只支持 `AES256-SHA` 等老式加密套件，Python 3.10+ 的 OpenSSL 默认安全等级
+会拒绝，报 `SSLV3_ALERT_HANDSHAKE_FAILURE`。需要自定义 `requests` 的 `HTTPAdapter`
+把 `ssl` 安全等级降到 1（`ssl.SSLContext.set_ciphers("DEFAULT@SECLEVEL=1")`），浏览器和 curl 不受影响。
 
 ---
 
-## 常见问题
+## 五、Task 3：`src/search.py` 检索契约
+
+> 前置：`data/scut_news.db` 已存在（50 条）。检索模块直接读库，不碰网络。
+
+### 必须导出的 4 个名字
+
+```python
+from src.search import SearchEngine, SearchResult, get_engine, search
+```
+
+| 名字 | 类型 | 签名 / 说明 |
+|---|---|---|
+| `SearchEngine` | class | `SearchEngine(db_path=DATABASE_FILE)`；`DATABASE_FILE` 指向 `data/scut_news.db` |
+| `SearchResult` | dataclass | 一条结果，见下表；必须有 `to_dict()` 返回普通 `dict` |
+| `get_engine()` | function | 全局单例，第一次调用建索引，之后复用 |
+| `search(query, top_k=10, mode="hybrid")` | function | 函数式快捷入口，等价于 `get_engine().search(...)` |
+
+### `SearchEngine` 的方法
+
+```python
+engine.search(query: str, top_k: int = 10, mode: str = "hybrid") -> list[SearchResult]
+engine.stats() -> dict
+engine.reload() -> dict          # 数据更新后重建索引
+```
+
+- `top_k` 超过文章总数时自动截断；
+- 空查询 / 纯停用词查询返回空列表，**不要抛异常**；
+- 结果按综合得分降序，`rank` 从 1 开始。
+
+### `mode` 的三种取值
+
+| 值 | 含义 | 备注 |
+|---|---|---|
+| `hybrid` | 默认，BM25 0.7 + LSA 0.3 加权 | 网页默认 |
+| `bm25` | 纯关键词打分 | 查询词必须字面命中 |
+| `lsa` | 纯潜在语义（TF-IDF + SVD） | 能召回换了说法的文章；scikit-learn 缺失时降级为 `bm25` |
+
+### `SearchResult` 字段（12 个，少一个前端就渲染不出来）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `rank` | int | 名次，从 1 开始 |
+| `article_id` | str | 对应 `news.article_id`，用于跳详情页 |
+| `title` | str | 标题 |
+| `date` | str \| None | `YYYY-MM-DD` |
+| `url` | str | 原文链接 |
+| `summary` | str | 摘要 |
+| `snippet` | str | 含查询词的正文片段（约 180 字），前后可带 `...` |
+| `highlights` | list[str] | 需要在片段里高亮的词 |
+| `score` | float | 最终得分（hybrid 模式下是混合分） |
+| `score_bm25` | float | 单路得分，用于界面展示对比 |
+| `score_lsa` | float | 单路得分 |
+| `to_dict()` | method | 返回上述字段的 `dict`，可直接 `json.dumps` |
+
+### `stats()` 必须返回的键
+
+```python
+{
+  "articles": 50,                      # 文章数
+  "date_min": "2026-06-18",            # 最早日期，可为 None
+  "date_max": "2026-11-30",            # 最新日期，可为 None
+  "lsa_enabled": True,                 # scikit-learn 是否可用
+  "modes": ["hybrid", "bm25", "lsa"],  # 可用模式
+  "hybrid_weights": [0.7, 0.3],
+}
+```
+
+首页和统计页直接拿这个字典渲染，键名不要改。
+
+### 性能要求
+
+`SearchEngine()` 建索引应在 **1 秒内**（50 篇、~1 万词）；单次查询 10 毫秒级。
+界面层用 `get_engine()` 单例，绝不能在每次请求里新建引擎。
+
+### 验收
+
+```powershell
+python -c "from src.search import get_engine; e=get_engine(); print(e.stats()); r=e.search('clean energy', 5); [print(x.rank, x.date, round(x.score,3), x.title[:50]) for x in r]"
+
+python src/search.py "international cooperation"          # 若你实现了 CLI
+python src/search.py "clean energy" --top 5 --mode bm25
+```
+
+---
+
+## 六、Task 4：`src/web/app.py` 界面契约
+
+> 前置：`src/search.py` 已实现。启动入口 `run_web.py` 已经写好，会自动 `import app`。
+
+### 必须导出的名字
+
+```python
+# src/web/app.py
+app = Flask(__name__)      # 变量名必须是 app，run_web.py 直接 import 它
+```
+
+### 路由表（6 条，路径和参数都不能改）
+
+| 路径 | 方法 | 参数 | 返回 |
+|---|---|---|---|
+| `/` | GET | — | 首页 HTML：搜索框、示例查询、语料概览 |
+| `/search` | GET | `q, mode, sort, page, date_from, date_to` | 结果页 HTML |
+| `/article/<article_id>` | GET | 路径参数 | 详情页 HTML；查不到返回 **404** |
+| `/stats` | GET | — | 统计页 HTML |
+| `/api/search` | GET | `q, mode, sort, page` | JSON（结构见下） |
+| `/healthz` | GET | — | `{"ok": true, "articles": 50, "lsa": true}` |
+
+**参数约定**
+
+| 参数 | 取值 | 非法值处理 |
+|---|---|---|
+| `q` | 任意字符串 | 去首尾空白、合并连续空格、截断到 120 字符 |
+| `mode` | `hybrid` / `bm25` / `lsa` | 回落到 `hybrid`，**不能 500** |
+| `sort` | `relevance` / `date` | 回落到 `relevance` |
+| `page` | 正整数 | 非数字回落到 1；超出总页数夹到最后一页 |
+| `date_from` / `date_to` | `YYYY-MM-DD` | 格式不对就当没传 |
+
+### `/api/search` 的 JSON 结构（前端和测试脚本依赖它）
+
+```json
+{
+  "query": "clean energy",
+  "mode": "hybrid",
+  "sort": "relevance",
+  "total": 32,
+  "page": 1,
+  "pages": 4,
+  "per_page": 10,
+  "elapsed_ms": 1.6,
+  "results": [
+    {
+      "rank": 1,
+      "article_id": "c640a60466",
+      "title": "SCUT and Yuexiu Group Forge Strategic Partnership ...",
+      "date": "2026-11-01",
+      "url": "https://www.scut.edu.cn/en/...",
+      "summary": "...",
+      "snippet": "...new energy and energy storage...",
+      "highlights": ["energy"],
+      "score": 1.0,
+      "score_bm25": 3.69,
+      "score_lsa": 0.789
+    }
+  ]
+}
+```
+
+空查询时返回 `total: 0`、`results: []`，不要报错。
+
+### HTML 页面的最低要求
+
+不强制模板变量名，但页面上必须具备这些信息：
+
+- **结果页**：查询词、命中总数、当前页码、每条结果的标题（链到 `/article/<id>`）、日期、
+  含高亮的正文片段、得分、分页控件、当前 `mode` 与 `sort` 的回显；
+- **详情页**：标题、日期、词数、原文链接、`\n` 拆段后的正文、返回结果页的链接；
+- **统计页**：文章总数、日期范围、按月分布、三种模式说明。
+
+### 高亮写法（必须）
+
+**先转义、再插入 `<mark>`**，反了会有 XSS 或 `&lt;mark&gt;` 双重转义：
+
+```python
+from markupsafe import Markup, escape
+import re
+
+def highlight(text, words):
+    html = str(escape(text or ""))
+    for w in sorted({w for w in words if w}, key=len, reverse=True):
+        html = re.sub(re.escape(w), lambda m: f"<mark>{m.group(0)}</mark>",
+                      html, flags=re.IGNORECASE)
+    return Markup(html)
+```
+
+### 其他要求
+
+- 空查询 → 回首页提示，而不是空结果页；
+- 任意异常都不能让页面白屏：至少给 404 页面；
+- 索引在进程内只建一次（用 `get_engine()`），不要在请求里 `SearchEngine()`。
+
+### 验收
+
+```powershell
+python run_web.py                       # 另开一个终端
+curl.exe http://127.0.0.1:5000/healthz
+curl.exe "http://127.0.0.1:5000/api/search?q=clean%20energy&mode=hybrid&page=1"
+curl.exe "http://127.0.0.1:5000/api/search?q=energy&mode=evil&page=999"   # 应 200 且回落
+curl.exe -o NUL -w "%{http_code}" http://127.0.0.1:5000/article/notexist  # 应 404
+```
+
+浏览器打开 `http://127.0.0.1:5000`，搜索 `clean energy` 应出现带高亮的 10 条结果、可翻页、
+可切换三种模式——效果对照 `docs/screenshots/01-home.png` ~ `06-empty.png`。
+
+---
+
+## 七、安装与运行
+
+```powershell
+pip install -r requirements.txt
+
+python src/crawler.py          # Task 1，抓数据（已有数据则跳过）
+python src/build_database.py   # Task 2，清洗入库（已完成）
+python run_web.py              # Task 4 完成后启动，浏览器开 http://127.0.0.1:5000
+python run_web.py 8000         # 换端口
+```
+
+> Windows 注意：如果 `python -c "print(1)"` 没有任何输出，说明命中了微软商店的占位程序，
+> 改用 `py` 或先 `conda activate base`。
+
+---
+
+## 八、协作规范
+
+1. **不要改接口签名**：上面的函数名、参数、返回字段、路由路径、JSON 键名都是契约。
+   确有必要调整，先在 PR 里说明，经确认后同步更新本 README。
+2. **分支 + PR**：`main` 开了保护，直接 push 会被拒。
+   ```powershell
+   git checkout -b feature/crawler
+   git add -A && git commit -m "feat: 实现 Task 1 爬虫"
+   git push -u github feature/crawler
+   # 然后到 GitHub 上开 PR，等 review
+   ```
+3. **每个任务独立可验收**：完成 Task 1 不依赖 Task 3/4，按各自的「验收」命令自测通过再提 PR。
+4. **数据文件不要手改**：`data/news.json` 由爬虫写、`scut_news.db` 由 build_database 写。
+5. **提交前跑一遍**：
+   ```powershell
+   python -m compileall src
+   git status
+   ```
+
+---
+
+## 九、常见问题
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| 运行后完全没输出 | `python` 指向微软商店占位程序 | 改用 `py` 或 `conda activate base` |
-| `SSLV3_ALERT_HANDSHAKE_FAILURE` | OpenSSL 默认安全等级过高 | 已在代码里处理；若仍出现，跑 `check_env.py` 定位 |
-| `警告：正文为空` | 网页结构变更 | 打开 `data/raw/<id>.html` 检查，修改 `extract_content()` 的候选选择器 |
-| 日期为 `null` | 日期格式变更 | 在 `parse_date()` 中补充新格式 |
+| `ModuleNotFoundError: No module named 'src'` | 不在项目根目录，或 `src/__init__.py` 丢失 | `cd` 到根目录；确认 `__init__.py` 存在 |
+| `TemplateNotFound: index.html` | `templates/` 没和 `app.py` 同层 | 挪到 `src/web/templates/` |
+| `ModuleNotFoundError: No module named 'flask'` | 装到了别的解释器 | `python -m pip install flask` |
+| `SSLV3_ALERT_HANDSHAKE_FAILURE` | 学校站点用老加密套件 | 自定义 HTTPAdapter 降低 SSL 安全等级（见 Task 1 末尾） |
+| `警告：正文为空` | 网页结构变了 | 用 `data/raw/<id>.html` 离线调试选择器 |
+| 日期为 `null` | 日期格式变了 | 补 `parse_date` 的匹配规则 |
+| 搜索结果为空 | 索引没建好或库是空的 | 访问 `/healthz` 看 `articles` 是否为 50 |
+| `python run_web.py` 提示“未就绪” | Task 4 还没实现 | 按第六节补齐 `app.py` 与模板 |
