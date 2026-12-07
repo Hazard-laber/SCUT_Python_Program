@@ -23,7 +23,6 @@
 | Task 4 界面 | `src/web/app.py` + `templates/` + `static/` | ⚠️ **已实现，仍需调整** | 页面能写出来，但要等 Task 3 才能真正跑通 |
 | Task 5 集成 | `run_web.py` | ✅ 已完成 | 会检查模块缺失并给出提示 |
 | 数据 | `data/news.json`、`data/raw/`、`data/scut_news.db` | ✅ 已完成 | 当前 50 篇（2026-06-18 ~ 2026-11-30）；Task 1 抓完后应达 ≈120 篇 |
-| 文档 | `docs/` | ✅ 已完成 | 报告素材与界面截图（截图对应已实现的 UI） |
 
 依赖链（箭头方向是「谁需要谁」）：
 
@@ -74,10 +73,6 @@ final_program/
 │   ├── news.json              # 当前 50 篇（Task 1 抓完后约 120 篇）
 │   ├── raw/                   # 每篇一个原始 HTML（离线重解析用）
 │   └── scut_news.db           # SQLite，当前 50 条
-│
-└── docs/
-    ├── README.md              # 报告与截图说明
-    └── screenshots/           # 参考实现的界面截图
 ```
 
 **约定**：`templates/` 和 `static/` 必须和 `app.py` 同层。Flask 默认以 `app.py` 所在目录
@@ -474,7 +469,7 @@ curl.exe -o NUL -w "%{http_code}" http://127.0.0.1:5000/article/notexist  # 应 
 ```
 
 浏览器打开 `http://127.0.0.1:5000`，搜索 `clean energy` 应出现带高亮的 10 条结果、可翻页、
-可切换三种模式——效果对照 `docs/screenshots/01-home.png` ~ `06-empty.png`。
+可切换三种模式，点击标题能进详情页。
 
 ---
 
@@ -505,7 +500,7 @@ curl.exe -o NUL -w "%{http_code}" http://127.0.0.1:5000/article/notexist  # 应 
 - `app` 变量名（`run_web.py` 直接 `import` 它）；
 - `templates/` 与 `static/` 的位置（必须和 `app.py` 同层）。
 
-改完记得更新 `docs/screenshots/` 里的截图——报告要用。
+改完自己截图留档，报告里要用（仓库里不再附带截图）。
 
 ---
 
