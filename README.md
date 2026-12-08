@@ -4,13 +4,12 @@
 
 从华南理工大学英文官网新闻栏目采集站点上的全部新闻（当前共 120 篇），经清洗入库、建立索引后，通过网页界面提供检索服务。
 
-> **当前状态**：采集（Task 1）已完成并合并（PR #1，作者 yjhrua），语料已扩充到 **120 篇**；
-> 清洗入库（Task 2）、索引检索（Task 3）两个模块留空给队友实现；
-> 网页界面（Task 4）代码已就位，但**界面仍需调整**（见第七节）。
+> **当前状态**：采集（Task 1，PR #1）、索引检索（Task 3，PR #2）、网页界面（Task 4）都已就位，
+> `python run_web.py` 可以启动并检索；语料已扩充到 **120 篇**。
+> **只剩清洗入库（Task 2）没实现**。
 >
-> ⚠️ 两个待办的影响：
-> 1. `data/scut_news.db` 还是旧的 **50 条**，需要等 Task 2 实现后重建，检索才能覆盖全部 120 篇；
-> 2. `python run_web.py` 现在还启动不了——界面层依赖 `src/search.py`（Task 3）。
+> ⚠️ 唯一的影响：`data/scut_news.db` 还是旧的 **50 条**，所以现在网页只能检索到 50 篇；
+> Task 2 补上并重跑后，数据库变成 120 条，检索才会覆盖全部语料。
 
 ---
 
@@ -20,8 +19,8 @@
 |---|---|---|---|
 | Task 1 采集 | `src/crawler.py` | ✅ **已完成** | 抓取站点**全部未采集**的新闻 → `data/news.json`（PR #1，yjhrua） |
 | Task 2 清洗入库 | `src/build_database.py` | ❌ **待实现** | `news.json` → 清洗 → `data/scut_news.db` |
-| Task 3 索引检索 | `src/search.py` | ❌ **待实现** | BM25 + LSA，网页的数据来源 |
-| Task 4 界面 | `src/web/app.py` + `templates/` + `static/` | ⚠️ **已实现，仍需调整** | 页面能写出来，但要等 Task 3 才能真正跑通 |
+| Task 3 索引检索 | `src/search.py` | ✅ **已完成** | BM25 + TF-IDF/SVD 混合检索（PR #2，samxi666666） |
+| Task 4 界面 | `src/web/app.py` + `templates/` + `static/` | ⚠️ **已实现，仍需调整** | 已能与 Task 3 对接跑通，界面打磨见第七节 |
 | Task 5 集成 | `run_web.py` | ✅ 已完成 | 会检查模块缺失并给出提示 |
 | 数据 | `data/news.json`、`data/raw/`、`data/scut_news.db` | ⚠️ 部分就绪 | `news.json` **120 篇**（2024-07-31 ~ 2026-11-30）、`raw/` 120 个 HTML；`scut_news.db` 仍是旧的 **50 条** |
 
@@ -30,25 +29,23 @@
 ```
 crawler.py（已完成）→ news.json（120 篇）→ build_database.py（待实现）→ scut_news.db（当前 50 条）
                                                                               ↓
-                                                                    search.py（待实现，读库建索引）
+                                                                    search.py（已完成，读库建索引）
                                                                               ↓
                                                                     web/app.py（已实现，调检索）
                                                                               ↓
                                                                     run_web.py（启动入口）
 ```
 
-**现在缺的就是 Task 2 和 Task 3：**
-- Task 2 补上后重跑一次，`scut_news.db` 才会从 50 条变成 120 条；
-- Task 3 补上后 `python run_web.py` 才能启动，网页才能检索。
+**现在只缺 Task 2：**
 
-两个任务可以并行开发（都只依赖已有的数据文件），但**端到端跑通需要先有 Task 3**。
+- 补上后重跑一次，`scut_news.db` 从 50 条变成 120 条；
+- 网页无需改动，重启 `run_web.py` 就会索引到全部 120 篇（`/healthz` 的 `articles` 会变成 120）。
 
-> Task 2 / Task 3 的参考实现可从 git 历史取（看完自己写一版更好）：
+> Task 2 的参考实现可从 git 历史取（看完自己写一版更好）：
 > ```powershell
 > git show 17573ae:src/build_database.py
-> git show 17573ae:src/search.py
 > ```
-> Task 1 的参考实现已经不需要了——`src/crawler.py` 就在仓库里。
+> Task 1 和 Task 3 的参考实现已经不需要了——它们就在仓库里。
 
 ---
 
@@ -56,15 +53,18 @@ crawler.py（已完成）→ news.json（120 篇）→ build_database.py（待�
 
 ```
 final_program/
-├── run_web.py                 # 启动入口（已实现）：python run_web.py
+├── run_web.py                 # 启动入口：python run_web.py
 ├── requirements.txt           # 依赖清单
+├── requirements-search.txt    # 检索模块的可选依赖（PR #2）
 ├── README.md                  # 本文件
+├── README_MEMBER3.md          # Task 3 实现说明（PR #2 作者写的）
+├── evaluate_search.py         # 检索评测脚本（PR #2）
 │
 ├── src/
 │   ├── __init__.py
 │   ├── crawler.py             # 【已完成】Task 1 采集（430 行，PR #1）
 │   ├── build_database.py      # 【待实现】Task 2 清洗入库
-│   ├── search.py              # 【待实现】Task 3 索引与检索
+│   ├── search.py              # 【已完成】Task 3 索引与检索（539 行，PR #2）
 │   ├── check_env.py           # 环境自检（依赖 crawler.py）
 │   └── web/                   # 【已实现，仍需调整】Task 4 界面
 │       ├── __init__.py
@@ -72,10 +72,20 @@ final_program/
 │       ├── templates/         # base / index / results / detail / stats / 404
 │       └── static/            # css/style.css、js/app.js
 │
-├── data/                      # 数据，只读不写逻辑
-│   ├── news.json              # 已完成：120 篇（2024-07-31 ~ 2026-11-30）
-│   ├── raw/                   # 120 个原始 HTML（离线重解析用）
-│   └── scut_news.db           # SQLite，仍是旧的 50 条，等 Task 2 重建
+├── tests/                     # 单元测试（PR #2）：test_search.py、test_support.py
+├── tools/                     # 开发工具（PR #2）
+│   ├── prepare_search_data.py #   news.json → data/search_demo.db（不动 scut_news.db）
+│   └── check_web_integration.py # 对着 Flask app 跑 254 项集成检查
+├── evaluation/                # 评测产物（PR #2）：qrels.json、results.json、RESULTS.md
+├── examples/                  # 后端用法示例（PR #2）
+├── validation/                # 测试与集成日志（PR #2）
+├── docs/                      # 实现与验证说明（PR #2）
+│
+└── data/                      # 数据，只读不写逻辑
+    ├── news.json              # 120 篇（2024-07-31 ~ 2026-11-30）
+    ├── raw/                   # 120 个原始 HTML（离线重解析用）
+    ├── scut_news.db           # SQLite，当前 50 条，等 Task 2 重建
+    └── PROVENANCE.json        # 数据来源与校验信息（PR #2）
 ```
 
 **约定**：`templates/` 和 `static/` 必须和 `app.py` 同层。Flask 默认以 `app.py` 所在目录
@@ -296,13 +306,28 @@ python src/crawler.py
 
 ---
 
-## 五、Task 3：`src/search.py` 检索契约（待实现）
+## 五、Task 3：`src/search.py` 检索契约（已完成）
 
-> 前置：`data/scut_news.db` 已存在（当前 **50 条**，比 `news.json` 的 120 篇少 70 条）。
-> 检索模块直接读库，不碰网络。
-> ⚠️ **必须先完成 Task 2 重建数据库**，否则检索到的只有旧的 50 篇；
-> 重建后 `stats()["articles"]` 应报 **120**。
-> 索引规模参考：120 篇、约 2~3 万词，`SearchEngine()` 建索引仍应在 1 秒内。
+> 实现方：samxi666666（PR #2，提交 `fcd4436`，539 行）。本节保留作为**接口文档 + 复审标准**。
+>
+> 现状：`data/scut_news.db` 当前 **50 条**，所以引擎现在只索引到 50 篇；
+> **等 Task 2 重建数据库后**，重启网页即可索引到 120 篇，`stats()["articles"]` 会变成 120。
+> 实测性能：50 篇建索引 138 ms、单次查询约 2.4 ms；作者在 119 篇语料上测得建索引 577 ms、查询中位 9.1 ms。
+
+### 实现要点（写报告可以直接用）
+
+| 环节 | 做法 |
+|---|---|
+| 分词 | 小写化 + 去停用词 + 轻量词干化（`_lemma`），无外部词典依赖 |
+| BM25 | `idf * tf*2.5 / (tf + 1.5*(0.25 + 0.75*len/avg_len))`，即 k1=1.5、b=0.75 |
+| LSA | TF-IDF + TruncatedSVD，查询向量归一化后与文档矩阵做余弦，截断到 [0,1] |
+| 混合 | BM25 先按峰值归一化，再 `0.7 * 归一化BM25 + 0.3 * 语义分` |
+| 噪声抑制 | 语义余弦 < 0.15 视为投影噪声，置 0，避免用无关结果填满 top-k |
+| 排序稳定性 | 分数相同时按 `article_id` 打破平局，同一查询结果可复现 |
+| 并发 | 索引是不可变快照，`reload()` 原子替换，读请求无锁 |
+
+> 注意：混合分不是“原始 BM25 × 0.7 + LSA × 0.3”，BM25 先做了归一化——
+> 报告里写公式时要按上面这版写，别照抄旧文档。
 
 ### 必须导出的 4 个名字
 
@@ -377,18 +402,38 @@ engine.reload() -> dict          # 数据更新后重建索引
 ### 验收
 
 ```powershell
+# 快速自检：导出名、字段、三种模式、边界
 python -c "from src.search import get_engine; e=get_engine(); print(e.stats()); r=e.search('clean energy', 5); [print(x.rank, x.date, round(x.score,3), x.title[:50]) for x in r]"
 
-python src/search.py "international cooperation"          # 若你实现了 CLI
+# 命令行试跑
+python src/search.py "international cooperation"
 python src/search.py "clean energy" --top 5 --mode bm25
+
+# 单元测试（33 个用例）
+python -m pytest tests -q
+#   或 python -m unittest discover -v
+
+# 检索效果评测（24 条查询 × 三种模式，输出 P@5/R@5/MRR/nDCG/MAP）
+python evaluate_search.py
+
+# 网页集成检查（254 项，需要先建演示库）
+python tools/prepare_search_data.py --output data/search_demo.db
+python tools/check_web_integration.py --db data/search_demo.db --expect-articles 119 --full-corpus
 ```
+
+> ⚠️ Windows 已知问题：`pytest` 会报 **5 failed / 3 errors**，全部是
+> `PermissionError [WinError 32] 另一个程序正在使用此文件`——断言本身都通过了，
+> 失败发生在临时目录清理阶段，原因是 `with sqlite3.connect(...)` 只提交事务、不关闭连接。
+> 同理，`tools/prepare_search_data.py` 在某些 Windows 环境下会报错退出，并在 `data/`
+> 留下 `.search-data-*.db` 临时文件（数据库本身能正常生成）。
+> 修法：把 `sqlite3.connect` 换成 `contextlib.closing(...)` 或显式 `conn.close()`。
 
 ---
 
 ## 六、Task 4：`src/web/app.py` 界面契约（已实现，仍需调整）
 
-> **前置**：`src/search.py` 必须先实现，否则 `python run_web.py` 只会打印模块缺失清单。
-> 界面代码本身已经完整（`app.py` + 6 模板 + css/js），调整清单见本节末尾的
+> **前置**：`src/search.py` 已就位，`python run_web.py` 可以直接启动。
+> 界面代码完整（`app.py` + 6 模板 + css/js），但仍需打磨，调整清单见本节末尾的
 > **「⚠️ 界面仍需调整」**。
 
 ### 必须导出的名字
@@ -532,27 +577,37 @@ curl.exe -o NUL -w "%{http_code}" http://127.0.0.1:5000/article/notexist  # 应 
 
 ```powershell
 pip install -r requirements.txt
+pip install -r requirements-search.txt   # 可选：LSA 语义检索（numpy / scikit-learn）
 
-# 现在直接启动会提示缺少模块，这是预期的
-python run_web.py
-
-# 补齐 Task 3（src/search.py）之后才能正常启动：
-python run_web.py              # 浏览器开 http://127.0.0.1:5000
+python run_web.py              # 启动网页，浏览器开 http://127.0.0.1:5000
 python run_web.py 8000         # 换端口
 
-# 其它命令（各自模块实现后可用）
-python src/crawler.py          # Task 1：抓数据，已有数据会自动跳过
-python src/build_database.py   # Task 2：重建数据库（读 news.json）
+python src/crawler.py          # Task 1：抓数据（已抓满，会显示新增 0 篇）
+python src/build_database.py   # Task 2：实现后可用，重建数据库
 ```
 
-`run_web.py` 启动前会检查四个模块是否存在，缺哪个就打印对应的 README 章节：
+启动后应当看到：
 
 ```
-  [未就绪] 缺少模块：src.search
+============================================================
+  SCUT English News Search  -  IR Web Interface
+  corpus : 50 articles  (2026-06-18 ~ 2026-11-30)
+  LSA    : enabled
+  url    : http://127.0.0.1:5000
+  stop   : Ctrl+C
+============================================================
+```
+
+> `corpus` 现在是 **50**，因为数据库还没重建；Task 2 完成后会变成 120。
+
+`run_web.py` 启动前会检查四个模块是否存在，缺哪个就打印对应的 README 章节。现在四个都在，
+只有 Task 2 还空着，但它是“非运行必需”（不影响网页启动）：
+
+```
   模块状态：
-    [缺失] src/crawler.py             Task 1  网页采集  (非运行必需)
+    [就绪] src/crawler.py             Task 1  网页采集  (非运行必需)
     [缺失] src/build_database.py      Task 2  清洗入库  (非运行必需)
-    [缺失] src/search.py              Task 3  索引检索  (运行必需)
+    [就绪] src/search.py              Task 3  索引检索  (运行必需)
     [就绪] src/web/app.py             Task 4  网页界面  (运行必需)
 ```
 
@@ -594,6 +649,8 @@ python src/build_database.py   # Task 2：重建数据库（读 news.json）
 | 日期为 `null` | 日期格式变了 | 补 `parse_date` 的匹配规则 |
 | 搜索结果为空 | 索引没建好或库是空的 | 访问 `/healthz` 看 `articles` 是否为 50 |
 | 抓完新文章但搜不到 | 数据库还是旧的 50 条 | 重跑 Task 2 重建 `scut_news.db` 后再启动网页 |
-| `python run_web.py` 打印模块清单就退出 | 缺 `src/search.py`（运行必需） | 先完成 Task 3，见第五节 |
-| `ModuleNotFoundError: No module named 'src.build_database'` | Task 2 还没实现 | 见 3.4 入库契约；数据文件已在仓库里，不影响界面 |
+| `python run_web.py` 打印模块清单就退出 | 少了运行必需模块（`src/search.py` 或 `src/web/app.py`） | 看点名的那一行，按对应章节补齐 |
+| `ModuleNotFoundError: No module named 'src.build_database'` | Task 2 还没实现 | 见 3.4 入库契约；不影响网页启动 |
+| `pytest` 报 `PermissionError [WinError 32]` | `with sqlite3.connect(...)` 不关闭连接，Windows 上临时文件删不掉 | 改 `contextlib.closing(...)`；或测试里用 `TemporaryDirectory(ignore_cleanup_errors=True)`。断言本身是过的 |
+| `prepare_search_data.py` 报 WinError 32 且 `data/` 多了 `.search-data-*.db` | 同上，重命名/publish 时句柄未释放 | 数据库其实已生成；删掉残留临时文件，或按上一条修复 |
 | 页面能开但界面样式不对 | 静态文件路径或缓存 | `Ctrl+F5` 强刷；确认 `templates/`、`static/` 与 `app.py` 同层 |
