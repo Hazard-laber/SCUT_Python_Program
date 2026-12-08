@@ -1,0 +1,13 @@
+{
+  "source_repository": "https://github.com/Hazard-laber/SCUT_Python_Program",
+  "source_pull_request": "https://github.com/Hazard-laber/SCUT_Python_Program/pull/1",
+  "crawler_commit": "2d2a7ac3826614ceb26c51ffa7200bbdc351d5ad",
+  "retrieved_snapshot": "f5816f21430cd68ab720db3c9e4f80c4012684e4",
+  "source_path": "data/news.json",
+  "retrieved_date": "2026-12-08",
+  "sha256": "e0f089d6b58c14dc5ff75d4e8b41ca0dfc3eb0ecf2945a93cded4742bc4766ce",
+  "raw_records": 120,
+  "valid_body_records": 119,
+  "excluded_empty_body": ["c640a58673"],
+  "notes": "Unmodified member-2 JSON snapshot, reused for integration and offline demonstration. School source articles were not recrawled or independently fact-checked. No collection credit is claimed by member 3."
+}

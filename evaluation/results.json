@@ -1,0 +1,3415 @@
+{
+  "evaluation_status": "preliminary, AI-authored source-reviewed judgements; not human-validated or blind",
+  "python_version": "3.12.16",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "corpus_file_sha256": "e0f089d6b58c14dc5ff75d4e8b41ca0dfc3eb0ecf2945a93cded4742bc4766ce",
+  "qrels_sha256": "e8586eb6a65d976c866561eb6f4c7e53084b118f0d2eb8f07296be0c7cf9bf33",
+  "dependency_import_ms": 8099.371,
+  "index": {
+    "articles": 119,
+    "date_min": "2024-07-31",
+    "date_max": "2026-11-30",
+    "lsa_enabled": true,
+    "lsa_reason": "",
+    "modes": [
+      "hybrid",
+      "bm25",
+      "lsa"
+    ],
+    "hybrid_weights": [
+      0.7,
+      0.3
+    ],
+    "effective_modes": {
+      "hybrid": "hybrid",
+      "bm25": "bm25",
+      "lsa": "lsa"
+    },
+    "source": "/Users/xiruihan/Documents/Codex/2026-12-08/https-github-com-hazard-laber-scut/outputs/SCUT_Member3_Search/data/news.json",
+    "source_format": "json",
+    "corpus_sha256": "3db5eff6bef91722a236062b84f5cfcf35d2aa48fcba5d95fe524753b6eea7c6",
+    "vocabulary": 3610,
+    "lsa_dimensions": 48,
+    "lsa_solver": "exact thin SVD via document Gram matrix",
+    "build_ms": 577.257,
+    "index_type": "in-memory inverted index",
+    "input_records": 120,
+    "skipped_records": 1,
+    "duplicate_records": 0,
+    "warnings": [
+      "Record 98: empty title/content or invalid HTTP URL"
+    ],
+    "source_changed": false
+  },
+  "k": 5,
+  "answerable_queries": 22,
+  "no_answer_queries": 2,
+  "metric_policy": "Macro means over answerable queries; relevance>=1. Fixed-k precision. MRR and MAP truncated at k. No-answer empty results reported separately.",
+  "limitations": [
+    "These are AI-authored preliminary source-based judgements, not a human-labelled benchmark, human user study or independently verified factual assessment of the source news.",
+    "Queries were written after reading the corpus, so the set measures performance on this fixed corpus and is not a blind sample of real user queries.",
+    "No second assessor or inter-annotator agreement is available; ambiguous grades should be reviewed by teammates before using results in the final report.",
+    "The set contains 22 answerable and 2 no-answer English queries and cannot establish general semantic understanding, bilingual quality or performance on future news.",
+    "The source includes related or near-duplicate stories at separate URLs. All relevant record IDs are labelled, which can make record-level recall lower when returning one result per story.",
+    "One corpus record has an empty body; judgements use only available title and body and do not crawl or verify external pages."
+  ],
+  "modes": {
+    "bm25": {
+      "aggregate": {
+        "precision@5": 0.418182,
+        "recall@5": 0.888095,
+        "ndcg@5": 0.934983,
+        "top1_relevant": 1,
+        "mrr@5": 1.0,
+        "map@5": 0.846645,
+        "no_answer_empty_rate": 0,
+        "median_query_ms": 5.261,
+        "p95_query_ms": 19.755
+      },
+      "queries": [
+        {
+          "query_id": "q01",
+          "query": "What research could reduce friction in damaged knees while helping deliver treatment to cartilage?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 35.269,
+          "results": [
+            {
+              "article_id": "c640a61024",
+              "title": "SCUT Develops Injectable Coacervate Materials, Offering a New Strategy for Osteoarthritis Treatment",
+              "score": 22.978097096708794,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60789",
+              "title": "A First in China! SCUT Technology Turns Waste Slurry into Green Cement",
+              "score": 6.4009573798794355,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59454",
+              "title": "School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 6.186781723888815,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60361",
+              "title": "SCUT Team Led by Professor Wang Jun Wins Second Prize of the National Natural Science Award",
+              "score": 4.910977723876574,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60176",
+              "title": "SCUT President Yang Zhongmin Delivers Presentation at Main Forum of the 2nd Forum on Building a Leading Country Through Education and the 64th HEEC",
+              "score": 4.6541380364516085,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q02",
+          "query": "How is SCUT improving cancer treatment using designed polymers, peptides or antibodies?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.8,
+            "recall@5": 0.8,
+            "rr@5": 1.0,
+            "ndcg@5": 0.9392116896542794,
+            "ap@5": 0.8,
+            "top1_relevant": 1
+          },
+          "latency_ms": 3.332,
+          "results": [
+            {
+              "article_id": "c640a59474",
+              "title": "A New Precision Tool for Targeting Tumors: SCUT Team Makes Significant Progress in Cancer Immunotherapy",
+              "score": 18.870963639285762,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59131",
+              "title": "A New Precision Tool for Targeting Tumors: SCUT Team Makes Significant Progress in Cancer Immunotherapy",
+              "score": 18.870963639285762,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60361",
+              "title": "SCUT Team Led by Professor Wang Jun Wins Second Prize of the National Natural Science Award",
+              "score": 10.782306030266223,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60447",
+              "title": "Precisely Programming the Temporal Sequence of Tumour Cell Death: SCUT Publishes Another Nature Paper!",
+              "score": 10.29724170694482,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59592",
+              "title": "SCUT Team Reports New Progress in Recombinant Protein Expression",
+              "score": 9.580028093187881,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q03",
+          "query": "Find soft materials that protect or repair biological tissues in wet conditions, or keep drug-carrying droplets stable.",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.6,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 3.388,
+          "results": [
+            {
+              "article_id": "c640a59480",
+              "title": "SCUT Research Team Armored Condensate Droplets with \"Molecular Bodysuit\"",
+              "score": 18.02695523001089,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a61024",
+              "title": "SCUT Develops Injectable Coacervate Materials, Offering a New Strategy for Osteoarthritis Treatment",
+              "score": 16.12364182459464,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59761",
+              "title": "Barnacle-Inspired Biomimetic Technology: SCUT Team Develops an Underwater Adhesive",
+              "score": 15.127559282006233,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60361",
+              "title": "SCUT Team Led by Professor Wang Jun Wins Second Prize of the National Natural Science Award",
+              "score": 10.019101859594624,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59838",
+              "title": "Novel Molecular Skeleton Editing Strategy from SCUT Advances New Drug Discovery and Precision Synthesis",
+              "score": 7.797105113869128,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q04",
+          "query": "What is being done to improve the efficiency and durability of solar cells made from perovskites?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 0.4,
+            "rr@5": 1.0,
+            "ndcg@5": 0.6572885561341879,
+            "ap@5": 0.4,
+            "top1_relevant": 1
+          },
+          "latency_ms": 2.508,
+          "results": [
+            {
+              "article_id": "c640a59446",
+              "title": "Nature reports the breakthrough achievement of SCUT researchers in perovskite solar cells",
+              "score": 25.034677991823628,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60359",
+              "title": "SCUT Researchers Report an Electrodeposition Strategy for Self-Assembled Molecular Interfaces in Nature",
+              "score": 16.132219612170722,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59441",
+              "title": "SCUT Team Achieves Ultra-High Solar Reflectivity with Polymer-Based Porous Membrane, Advancing Green Passive Cooling Technology",
+              "score": 8.614351818262168,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59481",
+              "title": "SCUT Prof. Wu Hongbin's Team Proposed a Novel Strategy to Suppress OLED Efficiency Roll-off",
+              "score": 7.402809734615525,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59474",
+              "title": "A New Precision Tool for Targeting Tumors: SCUT Team Makes Significant Progress in Cancer Immunotherapy",
+              "score": 6.680423852523468,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q05",
+          "query": "What advances could make rechargeable lithium batteries more practical for storing energy?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.6,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 0.9737203297462859,
+            "ap@5": 0.8666666666666667,
+            "top1_relevant": 1
+          },
+          "latency_ms": 3.895,
+          "results": [
+            {
+              "article_id": "c640a59603",
+              "title": "Breakthrough Published in Nature: SCUT-Led Team Achieves Major Advance in Lithium-Organic Batteries",
+              "score": 21.225329667828944,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59466",
+              "title": "SCUT Researchers Report a Breakthrough in Lithium Metal Batteries in Nature",
+              "score": 16.35728881575273,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59454",
+              "title": "School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 9.43149469207256,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59130",
+              "title": "SCUT Team School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 9.277829409821333,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59455",
+              "title": "SCUT Wins 6 Gold Medals and 1 Silver Medal as the China International College Students' Innovation Competition 2025 Concludes",
+              "score": 7.416236225607855,
+              "grade": 2
+            }
+          ]
+        },
+        {
+          "query_id": "q06",
+          "query": "How could hydrogen production from water become less dependent on scarce precious-metal catalysts?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 10.166,
+          "results": [
+            {
+              "article_id": "c640a59450",
+              "title": "Earth-Abundant Electrocatalysts for Acidic Oxygen Evolution enable Large-Scale Hydrogen Production: SCUT Professor Bote Zhao group Publishes in Nature Catalysis",
+              "score": 26.609489775706802,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60178",
+              "title": "Explainable AI Reveals the Shift Toward Compound-Driven Flash Droughts —Academician Tang Hongwu’s Team Co-authors a Study in Science Advances",
+              "score": 9.12536830121444,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59466",
+              "title": "SCUT Researchers Report a Breakthrough in Lithium Metal Batteries in Nature",
+              "score": 6.539988278735351,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59455",
+              "title": "SCUT Wins 6 Gold Medals and 1 Silver Medal as the China International College Students' Innovation Competition 2025 Concludes",
+              "score": 6.29408875431604,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59763",
+              "title": "SCUT Secures Approval for 3 Major Science and Technology Projects by the Ministry of Water Resources: Advancing Innovation in Water Conservancy Technology through Multidisciplinary Integration",
+              "score": 5.262852249827816,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q07",
+          "query": "Can materials keep vehicles or enclosed spaces cooler without running conventional air conditioning?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 5.205,
+          "results": [
+            {
+              "article_id": "c640a59441",
+              "title": "SCUT Team Achieves Ultra-High Solar Reflectivity with Polymer-Based Porous Membrane, Advancing Green Passive Cooling Technology",
+              "score": 17.38821827301015,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59129",
+              "title": "Co-authored Paper by South China University of Technology Researchers Published in Nature",
+              "score": 5.87050026521872,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60052",
+              "title": "Breaking the Fidelity Bottleneck in Electron Microscopy Imaging: Collaborative Research Led by SCUT Professor Han Yu Publishes in Nature",
+              "score": 5.678245894997914,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60789",
+              "title": "A First in China! SCUT Technology Turns Waste Slurry into Green Cement",
+              "score": 5.119029310877611,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60396",
+              "title": "SCUT’s 3rd Global Summer School of Emerging Engineering Opens, with Student Participation Doubling Since Its Inaugural Edition",
+              "score": 4.621334638570755,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q08",
+          "query": "How can waste excavated during underground railway construction become lower-carbon building material?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 2.56,
+          "results": [
+            {
+              "article_id": "c640a60789",
+              "title": "A First in China! SCUT Technology Turns Waste Slurry into Green Cement",
+              "score": 29.62426970218805,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60683",
+              "title": "High-Precision, Stress-Free Bridge Closure! SCUT Research Powers Another Megaproject in the Greater Bay Area",
+              "score": 12.469059194471361,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60333",
+              "title": "SCUT Becomes a Council Member of the National Industry-Education Alliance for Urban Renewal",
+              "score": 10.545442354251605,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59130",
+              "title": "SCUT Team School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 9.79276850263198,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59475",
+              "title": "SCUT Unveiled the World's First 20L Plasma-Assisted High-Energy Ball Mill",
+              "score": 9.094253231457714,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q09",
+          "query": "What evidence shows that nitrogen carried through the atmosphere feeds ocean ecosystems?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 1.104,
+          "results": [
+            {
+              "article_id": "c640a61053",
+              "title": "Collaborative Research Involving SCUT Published in Science, Advancing Research on the Global Marine Nitrogen Cycle",
+              "score": 14.63593279433375,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59130",
+              "title": "SCUT Team School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 6.010949060987456,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59436",
+              "title": "The Inaugural Forum for Women Scientists in Marine Engineering Was held at SCUT",
+              "score": 4.8138215423042965,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59480",
+              "title": "SCUT Research Team Armored Condensate Droplets with \"Molecular Bodysuit\"",
+              "score": 4.173260087517428,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59456",
+              "title": "SCUT's National School for Elite Engineers \"Goes Global\"—The \"China–Peru Institute for Excellent Engineers\" was unveiled by Chancellor Zhang Xichun",
+              "score": 3.9578772167692873,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q10",
+          "query": "How can captured carbon dioxide help remove nitrogen pollution from municipal sewage?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 7.333,
+          "results": [
+            {
+              "article_id": "c640a59454",
+              "title": "School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 11.601245777364088,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59130",
+              "title": "SCUT Team School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 11.381178049784126,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60360",
+              "title": "SCUT Overcomes a Major Challenge in Methanol-Based Biomanufacturing, Setting a New Record for Microbial Methanol Tolerance",
+              "score": 8.366010199066125,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60432",
+              "title": "The Fifth! SCUT Unveils Its Third Affiliated Hospital",
+              "score": 8.272181808446332,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a61053",
+              "title": "Collaborative Research Involving SCUT Published in Science, Advancing Research on the Global Marine Nitrogen Cycle",
+              "score": 7.697263957509013,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q11",
+          "query": "Find research using interpretable machine learning to explain why droughts are developing more rapidly.",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 0.9737576937588317,
+            "ap@5": 0.75,
+            "top1_relevant": 1
+          },
+          "latency_ms": 7.224,
+          "results": [
+            {
+              "article_id": "c640a60178",
+              "title": "Explainable AI Reveals the Shift Toward Compound-Driven Flash Droughts —Academician Tang Hongwu’s Team Co-authors a Study in Science Advances",
+              "score": 8.796068851625485,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59474",
+              "title": "A New Precision Tool for Targeting Tumors: SCUT Team Makes Significant Progress in Cancer Immunotherapy",
+              "score": 5.819761595770521,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59131",
+              "title": "A New Precision Tool for Targeting Tumors: SCUT Team Makes Significant Progress in Cancer Immunotherapy",
+              "score": 5.819761595770521,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59763",
+              "title": "SCUT Secures Approval for 3 Major Science and Technology Projects by the Ministry of Water Resources: Advancing Innovation in Water Conservancy Technology through Multidisciplinary Integration",
+              "score": 5.434812129766961,
+              "grade": 1
+            },
+            {
+              "article_id": "c640a59594",
+              "title": "SCUT Team Breaks Bottleneck in Selective C-H Oxidation",
+              "score": 5.190013200599061,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q12",
+          "query": "Is there a way to make language models answer specialist civil engineering questions more reliably?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 4.628,
+          "results": [
+            {
+              "article_id": "c640a60308",
+              "title": "SCUT Undergraduate Thesis Research from Elite English-Taught Civil Engineering Program Publishes in Top Computer Science Journal",
+              "score": 12.242880095562743,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59130",
+              "title": "SCUT Team School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 7.633976937827656,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60176",
+              "title": "SCUT President Yang Zhongmin Delivers Presentation at Main Forum of the 2nd Forum on Building a Leading Country Through Education and the 64th HEEC",
+              "score": 6.811427775170674,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59474",
+              "title": "A New Precision Tool for Targeting Tumors: SCUT Team Makes Significant Progress in Cancer Immunotherapy",
+              "score": 6.207308249643483,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59131",
+              "title": "A New Precision Tool for Targeting Tumors: SCUT Team Makes Significant Progress in Cancer Immunotherapy",
+              "score": 6.207308249643483,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q13",
+          "query": "How is SCUT participating in international efforts to use artificial intelligence for sustainable development?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 0.5,
+            "rr@5": 1.0,
+            "ndcg@5": 0.785330701118434,
+            "ap@5": 0.41666666666666663,
+            "top1_relevant": 1
+          },
+          "latency_ms": 6.317,
+          "results": [
+            {
+              "article_id": "c640a61054",
+              "title": "SCUT Joins the UNU Global AI Network",
+              "score": 16.05874442971128,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60396",
+              "title": "SCUT’s 3rd Global Summer School of Emerging Engineering Opens, with Student Participation Doubling Since Its Inaugural Edition",
+              "score": 9.219126294228683,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60850",
+              "title": "SCUT Attends Multiple International Exchange Events, Exploring New Opportunities for Educational Cooperation in the AI Era",
+              "score": 9.108974733140313,
+              "grade": 2
+            },
+            {
+              "article_id": "c640a59442",
+              "title": "SCUT President Tang Hongwu Attends the Belt and Road University Presidents Forum & Conference on Universities and Sustainable Development",
+              "score": 8.496274038499479,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60007",
+              "title": "Greek Student Praises SCUT at a China-Greece Exchange Forum",
+              "score": 7.767175041647926,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q14",
+          "query": "What partnerships with Italian universities involve student training, joint research or Chinese-language education?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.8,
+            "recall@5": 0.5714285714285714,
+            "rr@5": 1.0,
+            "ndcg@5": 0.8539316501572934,
+            "ap@5": 0.5428571428571428,
+            "top1_relevant": 1
+          },
+          "latency_ms": 18.84,
+          "results": [
+            {
+              "article_id": "c640a59444",
+              "title": "Zhang Xichun Attends China-Italy University Rectors Dialogue to Strengthen SCUT's Comprehensive Collaboration with Italian Universities",
+              "score": 15.911843704773135,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a61027",
+              "title": "Rector of Politecnico di Bari Visits SCUT to Advance High-Level Talent Development and Engineering Education Cooperation",
+              "score": 14.413063229449737,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60310",
+              "title": "SCUT and Polytechnic University of Bari to Jointly Establish Confucius Institute in Bari, Italy; Official Inauguration Scheduled for October",
+              "score": 14.01888133071033,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59443",
+              "title": "Mutual Commitment and Model Collaboration: SCUT-Nantes 20thAnniversary Celebration and Alumni Association Inauguration Ceremony Held",
+              "score": 12.96803978414317,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60177",
+              "title": "SCUT Delegation Visits Europe to Strengthen International Cooperation and Advance High-Level Opening-Up",
+              "score": 12.09517764810803,
+              "grade": 3
+            }
+          ]
+        },
+        {
+          "query_id": "q15",
+          "query": "How can overseas students experience engineering courses, Chinese culture and company visits at SCUT?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.6,
+            "recall@5": 0.6,
+            "rr@5": 1.0,
+            "ndcg@5": 0.781304342235672,
+            "ap@5": 0.6,
+            "top1_relevant": 1
+          },
+          "latency_ms": 5.235,
+          "results": [
+            {
+              "article_id": "c640a59472",
+              "title": "Dialogue with the World to Foster Cultural Exchange: SCUT Holds the Second Global Summer School of Emerging Engineering",
+              "score": 20.040808079188135,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60007",
+              "title": "Greek Student Praises SCUT at a China-Greece Exchange Forum",
+              "score": 16.764666020556955,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60396",
+              "title": "SCUT’s 3rd Global Summer School of Emerging Engineering Opens, with Student Participation Doubling Since Its Inaugural Edition",
+              "score": 11.750761860547742,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a61027",
+              "title": "Rector of Politecnico di Bari Visits SCUT to Advance High-Level Talent Development and Engineering Education Cooperation",
+              "score": 11.567851820077838,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59456",
+              "title": "SCUT's National School for Elite Engineers \"Goes Global\"—The \"China–Peru Institute for Excellent Engineers\" was unveiled by Chancellor Zhang Xichun",
+              "score": 10.196535076598419,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q16",
+          "query": "What educational and research collaboration has SCUT developed with universities in Singapore?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 0.6666666666666666,
+            "rr@5": 1.0,
+            "ndcg@5": 0.9580414003446834,
+            "ap@5": 0.6666666666666666,
+            "top1_relevant": 1
+          },
+          "latency_ms": 5.287,
+          "results": [
+            {
+              "article_id": "c640a60606",
+              "title": "SCUT Visits Singapore for Collaboration Council Meeting to Deepen China-Singapore Cooperation in Science, Education and Technology",
+              "score": 12.991337189912882,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59460",
+              "title": "SCUT President Tang Hongwu Leads a Delegation to Promote Cooperation in Asia-Pacific Area",
+              "score": 6.589756095104892,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59444",
+              "title": "Zhang Xichun Attends China-Italy University Rectors Dialogue to Strengthen SCUT's Comprehensive Collaboration with Italian Universities",
+              "score": 6.460654907344786,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59465",
+              "title": "Particle Engulfment Printing Overcomes Longstanding Challenges: SCUT research group published new Soft Electronics Manufacturing Method in Nature electronics",
+              "score": 6.217270898787217,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60432",
+              "title": "The Fifth! SCUT Unveils Its Third Affiliated Hospital",
+              "score": 5.974226627796223,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q17",
+          "query": "How did student innovation projects perform in the national or Guangdong entrepreneurship competitions?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 0.9197207891481876,
+            "ap@5": 0.8333333333333333,
+            "top1_relevant": 1
+          },
+          "latency_ms": 9.494,
+          "results": [
+            {
+              "article_id": "c640a60791",
+              "title": "13 Golds and 9 Silvers: SCUT Leads Guangdong Innovation Competition",
+              "score": 14.748365398414439,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59482",
+              "title": "The National Competition of Transport Science and Technology for Undergraduate Students Concluded with SCUT Smart Transportation Projects Winning Dual First Prizes",
+              "score": 12.987946351221396,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59455",
+              "title": "SCUT Wins 6 Gold Medals and 1 Silver Medal as the China International College Students' Innovation Competition 2025 Concludes",
+              "score": 12.57306980947542,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60551",
+              "title": "Youthful SCUT, Dreams in Full Bloom: SCUT Holds the 2026 Freshmen Opening Ceremony",
+              "score": 10.396734716204701,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59467",
+              "title": "SCUT Crowns Champions in the Second National College Student Fund Knowledge Competition",
+              "score": 10.18805459507691,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q18",
+          "query": "Which SCUT students or alumni have won international badminton titles or medals?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.6,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 0.8075900978365448,
+            "ap@5": 0.9166666666666666,
+            "top1_relevant": 1
+          },
+          "latency_ms": 6.986,
+          "results": [
+            {
+              "article_id": "c640a61026",
+              "title": "SCUT Undergraduates Wang Weiying and Li Qian Donate Their FISU Summer World University Games Gold Medals to Their Alma Mater",
+              "score": 17.306247060796274,
+              "grade": 2
+            },
+            {
+              "article_id": "c640a59462",
+              "title": "BWF AirBadminton World Cup Concludes: SCUT Athletes Shine on the International Stage",
+              "score": 15.12828584979742,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59455",
+              "title": "SCUT Wins 6 Gold Medals and 1 Silver Medal as the China International College Students' Innovation Competition 2025 Concludes",
+              "score": 11.206192740518789,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60179",
+              "title": "Kuala Lumpur Glory: SCUT’s Luo Xumin and Gao Jiaxuan Take Malaysia Masters Titles",
+              "score": 10.749054142050941,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60791",
+              "title": "13 Golds and 9 Silvers: SCUT Leads Guangdong Innovation Competition",
+              "score": 10.623116500802773,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q19",
+          "query": "Which articles announce changes in the university president or chancellor positions?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 0.9197207891481876,
+            "ap@5": 0.8333333333333333,
+            "top1_relevant": 1
+          },
+          "latency_ms": 19.755,
+          "results": [
+            {
+              "article_id": "c640a60404",
+              "title": "Yu Xiangcheng Appointed as Chancellor of South China University of Technology",
+              "score": 9.699794992624225,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59447",
+              "title": "Addressing Climate Change with Mathematical Models: SCUT Teams Win First Prize at China Post-Graduate Mathematical Contest in Modeling",
+              "score": 7.9335364365807814,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59604",
+              "title": "Tang Hongwu Appointed as the Chancellor of SCUT, Yang Zhongmin Appointed as the President of SCUT",
+              "score": 7.6253058965375065,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a61039",
+              "title": "SCUT Chancellor Yu Xiangcheng Leads Delegation to Hong Kong to Advance Collaboration",
+              "score": 6.24726471689029,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60813",
+              "title": "SCUT and Yuexiu Group Forge Strategic Partnership to Help “Shape a New Guangzhou”",
+              "score": 5.748593239924853,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q20",
+          "query": "What happened at the graduation ceremony for the class of 2026?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 6.468,
+          "results": [
+            {
+              "article_id": "c640a60254",
+              "title": "SCUT Holds 2026 Commencement Ceremony, Attracting 1.7 Million Online Viewers",
+              "score": 12.211115245477671,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60551",
+              "title": "Youthful SCUT, Dreams in Full Bloom: SCUT Holds the 2026 Freshmen Opening Ceremony",
+              "score": 6.4507269350599685,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60431",
+              "title": "Feeling the Pulse of the Future World: 2026 SCUT Global Summer School of Emerging Engineering Concludes",
+              "score": 6.14118401492556,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60433",
+              "title": "Significant Improvement in Student Caliber! SCUT’s 2026 Undergraduate Admissions Successfully Concludes",
+              "score": 6.065912605289856,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60790",
+              "title": "SCUT Delegation Visits Three European Confucius Institutes for Anniversary Celebrations and an Unveiling Ceremony",
+              "score": 5.4959364080512945,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q21",
+          "query": "What progress has SCUT made in magnetic materials for high-frequency communication components or efficient motors?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.6,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 6.338,
+          "results": [
+            {
+              "article_id": "c640a59452",
+              "title": "Advancing 5G Communication Technologies: SCUT Team Develops High-Performance Amorphous Magnetic Powder Cores",
+              "score": 18.638784775040907,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60252",
+              "title": "SCUT’s First Special-Program Engineering Doctoral Candidate Successfully Defends Degree with Practical Achievements",
+              "score": 16.386525591274363,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60466",
+              "title": "The 11th Guangdong Patent Awards Announced: SCUT Emerges as the Only University to Win a Patent Gold Award",
+              "score": 10.951530464930482,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59453",
+              "title": "SCUT Professor Zhu Jizhong Elected as an Ordinary Member of the European Academy of Sciences and Arts",
+              "score": 9.558173508923481,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59473",
+              "title": "Nobel Chemistry Laureate Professor Ben L. Feringa Visits SCUT's \"Linhong Forum\"",
+              "score": 8.265340952470119,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q22",
+          "query": "Where is SCUT publishing a new English journal about food science, nutrition and wellbeing?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 2.415,
+          "results": [
+            {
+              "article_id": "c640a59468",
+              "title": "SCUT Debuts Food Wellness Journal for Cross-Disciplinary Food & Wellness Research",
+              "score": 20.403468946033243,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a58675",
+              "title": "SCUT, KeAi, and Elsevier co-launch academic journal \"Food Wellness\"",
+              "score": 20.092755749460093,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60308",
+              "title": "SCUT Undergraduate Thesis Research from Elite English-Taught Civil Engineering Program Publishes in Top Computer Science Journal",
+              "score": 10.427885107418685,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60649",
+              "title": "Aggregate, a Journal Hosted by SCUT, Selected for the 2025 World‐Class Scientific and Technological Journal Catalogue",
+              "score": 9.845245985947226,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a61025",
+              "title": "SCUT Attends the 24th Conference on International Exchange of Professionals and Hosts a Featured Session on Food Science",
+              "score": 6.858935001911516,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q23",
+          "query": "What are the tuition fees and application deadline for the 2027 SCUT MBA programme?",
+          "answerable": false,
+          "metrics": {
+            "precision@5": 0.0,
+            "recall@5": 0.0,
+            "rr@5": 0.0,
+            "ndcg@5": 0.0,
+            "ap@5": 0.0,
+            "top1_relevant": 0
+          },
+          "latency_ms": 2.28,
+          "results": [
+            {
+              "article_id": "c640a60684",
+              "title": "School of Business Administration at SCUT Earns EQUIS Accreditation",
+              "score": 4.999879199715125,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60606",
+              "title": "SCUT Visits Singapore for Collaboration Council Meeting to Deepen China-Singapore Cooperation in Science, Education and Technology",
+              "score": 4.636928786151848,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60447",
+              "title": "Precisely Programming the Temporal Sequence of Tumour Cell Death: SCUT Publishes Another Nature Paper!",
+              "score": 4.4872962497035696,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60253",
+              "title": "SCUT’s International Influence Continues to Rise, with Comprehensive Strength Reaching New Heights",
+              "score": 4.088675314691319,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59480",
+              "title": "SCUT Research Team Armored Condensate Droplets with \"Molecular Bodysuit\"",
+              "score": 1.9088767162076672,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q24",
+          "query": "Find a report about a SCUT campus visit by an astronaut who walked on the Moon.",
+          "answerable": false,
+          "metrics": {
+            "precision@5": 0.0,
+            "recall@5": 0.0,
+            "rr@5": 0.0,
+            "ndcg@5": 0.0,
+            "ap@5": 0.0,
+            "top1_relevant": 0
+          },
+          "latency_ms": 2.967,
+          "results": [
+            {
+              "article_id": "c640a59473",
+              "title": "Nobel Chemistry Laureate Professor Ben L. Feringa Visits SCUT's \"Linhong Forum\"",
+              "score": 6.649903729675951,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a61027",
+              "title": "Rector of Politecnico di Bari Visits SCUT to Advance High-Level Talent Development and Engineering Education Cooperation",
+              "score": 6.638794635753418,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60393",
+              "title": "Imperial College London Associate Provost (Sustainability) and SCUT Chief Advisor for Sustainable Development Anna Korre Visits SCUT",
+              "score": 5.870738295393714,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59472",
+              "title": "Dialogue with the World to Foster Cultural Exchange: SCUT Holds the Second Global Summer School of Emerging Engineering",
+              "score": 5.496061556880942,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60007",
+              "title": "Greek Student Praises SCUT at a China-Greece Exchange Forum",
+              "score": 5.0754167976794164,
+              "grade": 0
+            }
+          ]
+        }
+      ]
+    },
+    "lsa": {
+      "aggregate": {
+        "precision@5": 0.436364,
+        "recall@5": 0.897619,
+        "ndcg@5": 0.94995,
+        "top1_relevant": 1,
+        "mrr@5": 1.0,
+        "map@5": 0.878301,
+        "no_answer_empty_rate": 0,
+        "median_query_ms": 9.95,
+        "p95_query_ms": 27.007
+      },
+      "queries": [
+        {
+          "query_id": "q01",
+          "query": "What research could reduce friction in damaged knees while helping deliver treatment to cartilage?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 16.289,
+          "results": [
+            {
+              "article_id": "c640a61024",
+              "title": "SCUT Develops Injectable Coacervate Materials, Offering a New Strategy for Osteoarthritis Treatment",
+              "score": 0.8824071630962507,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59761",
+              "title": "Barnacle-Inspired Biomimetic Technology: SCUT Team Develops an Underwater Adhesive",
+              "score": 0.6713157120529517,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59480",
+              "title": "SCUT Research Team Armored Condensate Droplets with \"Molecular Bodysuit\"",
+              "score": 0.464846813112644,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60361",
+              "title": "SCUT Team Led by Professor Wang Jun Wins Second Prize of the National Natural Science Award",
+              "score": 0.3880160775536964,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60789",
+              "title": "A First in China! SCUT Technology Turns Waste Slurry into Green Cement",
+              "score": 0.38065629514431776,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q02",
+          "query": "How is SCUT improving cancer treatment using designed polymers, peptides or antibodies?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 1.0,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 0.9908183105074706,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 7.5,
+          "results": [
+            {
+              "article_id": "c640a59474",
+              "title": "A New Precision Tool for Targeting Tumors: SCUT Team Makes Significant Progress in Cancer Immunotherapy",
+              "score": 0.755093728441338,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59131",
+              "title": "A New Precision Tool for Targeting Tumors: SCUT Team Makes Significant Progress in Cancer Immunotherapy",
+              "score": 0.755093728441338,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60361",
+              "title": "SCUT Team Led by Professor Wang Jun Wins Second Prize of the National Natural Science Award",
+              "score": 0.5229397733665049,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60650",
+              "title": "SCUT Research Team Reports New Findings on Cobalt-Mediated Metalloimmunotherapy, Effectively Reprogramming the Tumor Microenvironment",
+              "score": 0.5116983583450823,
+              "grade": 2
+            },
+            {
+              "article_id": "c640a60447",
+              "title": "Precisely Programming the Temporal Sequence of Tumour Cell Death: SCUT Publishes Another Nature Paper!",
+              "score": 0.4993855408098539,
+              "grade": 3
+            }
+          ]
+        },
+        {
+          "query_id": "q03",
+          "query": "Find soft materials that protect or repair biological tissues in wet conditions, or keep drug-carrying droplets stable.",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.6,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 20.265,
+          "results": [
+            {
+              "article_id": "c640a59480",
+              "title": "SCUT Research Team Armored Condensate Droplets with \"Molecular Bodysuit\"",
+              "score": 0.8223305915597408,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a61024",
+              "title": "SCUT Develops Injectable Coacervate Materials, Offering a New Strategy for Osteoarthritis Treatment",
+              "score": 0.7528526355080568,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59761",
+              "title": "Barnacle-Inspired Biomimetic Technology: SCUT Team Develops an Underwater Adhesive",
+              "score": 0.7411982587416017,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59838",
+              "title": "Novel Molecular Skeleton Editing Strategy from SCUT Advances New Drug Discovery and Precision Synthesis",
+              "score": 0.4835908715969677,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60361",
+              "title": "SCUT Team Led by Professor Wang Jun Wins Second Prize of the National Natural Science Award",
+              "score": 0.38519882455099813,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q04",
+          "query": "What is being done to improve the efficiency and durability of solar cells made from perovskites?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 0.4,
+            "rr@5": 1.0,
+            "ndcg@5": 0.6572885561341879,
+            "ap@5": 0.4,
+            "top1_relevant": 1
+          },
+          "latency_ms": 32.774,
+          "results": [
+            {
+              "article_id": "c640a59446",
+              "title": "Nature reports the breakthrough achievement of SCUT researchers in perovskite solar cells",
+              "score": 0.9430997006853172,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60359",
+              "title": "SCUT Researchers Report an Electrodeposition Strategy for Self-Assembled Molecular Interfaces in Nature",
+              "score": 0.8103372746963402,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59466",
+              "title": "SCUT Researchers Report a Breakthrough in Lithium Metal Batteries in Nature",
+              "score": 0.6376425049416921,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59603",
+              "title": "Breakthrough Published in Nature: SCUT-Led Team Achieves Major Advance in Lithium-Organic Batteries",
+              "score": 0.5236507867513633,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59481",
+              "title": "SCUT Prof. Wu Hongbin's Team Proposed a Novel Strategy to Suppress OLED Efficiency Roll-off",
+              "score": 0.2787079863559897,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q05",
+          "query": "What advances could make rechargeable lithium batteries more practical for storing energy?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 0.6666666666666666,
+            "rr@5": 1.0,
+            "ndcg@5": 0.8838695436828513,
+            "ap@5": 0.6666666666666666,
+            "top1_relevant": 1
+          },
+          "latency_ms": 21.248,
+          "results": [
+            {
+              "article_id": "c640a59466",
+              "title": "SCUT Researchers Report a Breakthrough in Lithium Metal Batteries in Nature",
+              "score": 0.7756099678564272,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59603",
+              "title": "Breakthrough Published in Nature: SCUT-Led Team Achieves Major Advance in Lithium-Organic Batteries",
+              "score": 0.7217885398567598,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59446",
+              "title": "Nature reports the breakthrough achievement of SCUT researchers in perovskite solar cells",
+              "score": 0.4452210649172954,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59475",
+              "title": "SCUT Unveiled the World's First 20L Plasma-Assisted High-Energy Ball Mill",
+              "score": 0.4024716155268613,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60359",
+              "title": "SCUT Researchers Report an Electrodeposition Strategy for Self-Assembled Molecular Interfaces in Nature",
+              "score": 0.3708939880205262,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q06",
+          "query": "How could hydrogen production from water become less dependent on scarce precious-metal catalysts?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 6.822,
+          "results": [
+            {
+              "article_id": "c640a59450",
+              "title": "Earth-Abundant Electrocatalysts for Acidic Oxygen Evolution enable Large-Scale Hydrogen Production: SCUT Professor Bote Zhao group Publishes in Nature Catalysis",
+              "score": 0.9011128219254715,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59594",
+              "title": "SCUT Team Breaks Bottleneck in Selective C-H Oxidation",
+              "score": 0.45159549721793235,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59763",
+              "title": "SCUT Secures Approval for 3 Major Science and Technology Projects by the Ministry of Water Resources: Advancing Innovation in Water Conservancy Technology through Multidisciplinary Integration",
+              "score": 0.4469421595971377,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60178",
+              "title": "Explainable AI Reveals the Shift Toward Compound-Driven Flash Droughts —Academician Tang Hongwu’s Team Co-authors a Study in Science Advances",
+              "score": 0.3668372921093573,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60052",
+              "title": "Breaking the Fidelity Bottleneck in Electron Microscopy Imaging: Collaborative Research Led by SCUT Professor Han Yu Publishes in Nature",
+              "score": 0.3666065664568165,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q07",
+          "query": "Can materials keep vehicles or enclosed spaces cooler without running conventional air conditioning?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 4.413,
+          "results": [
+            {
+              "article_id": "c640a59441",
+              "title": "SCUT Team Achieves Ultra-High Solar Reflectivity with Polymer-Based Porous Membrane, Advancing Green Passive Cooling Technology",
+              "score": 0.870785889493403,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59483",
+              "title": "SCUT Chu Yanhui's Research Team Breaked Ultra-High Temperature Ceramics Barrier with 3,600°C-Oxidation-Resistant Material",
+              "score": 0.4913971110591144,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59603",
+              "title": "Breakthrough Published in Nature: SCUT-Led Team Achieves Major Advance in Lithium-Organic Batteries",
+              "score": 0.4551376954438546,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60403",
+              "title": "SCUT Center for Electron Microscopy Publishes Another Paper in Nature, Bringing Its Nature and Science Publications to Seven over Three Years",
+              "score": 0.42088936110642305,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59469",
+              "title": "SCUT Research Findings Published in Science",
+              "score": 0.39083393897581187,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q08",
+          "query": "How can waste excavated during underground railway construction become lower-carbon building material?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 22.738,
+          "results": [
+            {
+              "article_id": "c640a60789",
+              "title": "A First in China! SCUT Technology Turns Waste Slurry into Green Cement",
+              "score": 0.9404223558563399,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60360",
+              "title": "SCUT Overcomes a Major Challenge in Methanol-Based Biomanufacturing, Setting a New Record for Microbial Methanol Tolerance",
+              "score": 0.42803152624506824,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60683",
+              "title": "High-Precision, Stress-Free Bridge Closure! SCUT Research Powers Another Megaproject in the Greater Bay Area",
+              "score": 0.41343883383206936,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59475",
+              "title": "SCUT Unveiled the World's First 20L Plasma-Assisted High-Energy Ball Mill",
+              "score": 0.33538864981687394,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60333",
+              "title": "SCUT Becomes a Council Member of the National Industry-Education Alliance for Urban Renewal",
+              "score": 0.28645220212273304,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q09",
+          "query": "What evidence shows that nitrogen carried through the atmosphere feeds ocean ecosystems?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 11.018,
+          "results": [
+            {
+              "article_id": "c640a61053",
+              "title": "Collaborative Research Involving SCUT Published in Science, Advancing Research on the Global Marine Nitrogen Cycle",
+              "score": 0.9037437611995234,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59436",
+              "title": "The Inaugural Forum for Women Scientists in Marine Engineering Was held at SCUT",
+              "score": 0.49354661678052236,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59130",
+              "title": "SCUT Team School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 0.2903888294068133,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59454",
+              "title": "School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 0.2898139426273598,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60851",
+              "title": "Inaugural List of Top 10 GBA Sci-Tech News Stories Unveiled, Four Involving SCUT",
+              "score": 0.28773485327531456,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q10",
+          "query": "How can captured carbon dioxide help remove nitrogen pollution from municipal sewage?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 7.976,
+          "results": [
+            {
+              "article_id": "c640a59130",
+              "title": "SCUT Team School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 0.6337093575288242,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59454",
+              "title": "School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 0.6326049358637085,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60360",
+              "title": "SCUT Overcomes a Major Challenge in Methanol-Based Biomanufacturing, Setting a New Record for Microbial Methanol Tolerance",
+              "score": 0.4846404710045295,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60789",
+              "title": "A First in China! SCUT Technology Turns Waste Slurry into Green Cement",
+              "score": 0.4378442314937864,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a61053",
+              "title": "Collaborative Research Involving SCUT Published in Science, Advancing Research on the Global Marine Nitrogen Cycle",
+              "score": 0.3625987566630997,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q11",
+          "query": "Find research using interpretable machine learning to explain why droughts are developing more rapidly.",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 6.444,
+          "results": [
+            {
+              "article_id": "c640a60178",
+              "title": "Explainable AI Reveals the Shift Toward Compound-Driven Flash Droughts —Academician Tang Hongwu’s Team Co-authors a Study in Science Advances",
+              "score": 0.6701342085229711,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59763",
+              "title": "SCUT Secures Approval for 3 Major Science and Technology Projects by the Ministry of Water Resources: Advancing Innovation in Water Conservancy Technology through Multidisciplinary Integration",
+              "score": 0.6676540018146234,
+              "grade": 1
+            },
+            {
+              "article_id": "c640a59474",
+              "title": "A New Precision Tool for Targeting Tumors: SCUT Team Makes Significant Progress in Cancer Immunotherapy",
+              "score": 0.5704707287644627,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59131",
+              "title": "A New Precision Tool for Targeting Tumors: SCUT Team Makes Significant Progress in Cancer Immunotherapy",
+              "score": 0.5704707287644627,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59450",
+              "title": "Earth-Abundant Electrocatalysts for Acidic Oxygen Evolution enable Large-Scale Hydrogen Production: SCUT Professor Bote Zhao group Publishes in Nature Catalysis",
+              "score": 0.32177494647504135,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q12",
+          "query": "Is there a way to make language models answer specialist civil engineering questions more reliably?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 6.359,
+          "results": [
+            {
+              "article_id": "c640a60308",
+              "title": "SCUT Undergraduate Thesis Research from Elite English-Taught Civil Engineering Program Publishes in Top Computer Science Journal",
+              "score": 0.8080895945799413,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a61037",
+              "title": "SCUT Research Achievement Supports APEC China 2026",
+              "score": 0.4506351573115668,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60252",
+              "title": "SCUT’s First Special-Program Engineering Doctoral Candidate Successfully Defends Degree with Practical Achievements",
+              "score": 0.39408791974073415,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60683",
+              "title": "High-Precision, Stress-Free Bridge Closure! SCUT Research Powers Another Megaproject in the Greater Bay Area",
+              "score": 0.3575929897104931,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59474",
+              "title": "A New Precision Tool for Targeting Tumors: SCUT Team Makes Significant Progress in Cancer Immunotherapy",
+              "score": 0.29887489456961025,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q13",
+          "query": "How is SCUT participating in international efforts to use artificial intelligence for sustainable development?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 0.5,
+            "rr@5": 1.0,
+            "ndcg@5": 0.7661159385588462,
+            "ap@5": 0.375,
+            "top1_relevant": 1
+          },
+          "latency_ms": 3.787,
+          "results": [
+            {
+              "article_id": "c640a61054",
+              "title": "SCUT Joins the UNU Global AI Network",
+              "score": 0.723018396809298,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60393",
+              "title": "Imperial College London Associate Provost (Sustainability) and SCUT Chief Advisor for Sustainable Development Anna Korre Visits SCUT",
+              "score": 0.5601125214103547,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59442",
+              "title": "SCUT President Tang Hongwu Attends the Belt and Road University Presidents Forum & Conference on Universities and Sustainable Development",
+              "score": 0.5398655700758437,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60850",
+              "title": "SCUT Attends Multiple International Exchange Events, Exploring New Opportunities for Educational Cooperation in the AI Era",
+              "score": 0.5191192083375852,
+              "grade": 2
+            },
+            {
+              "article_id": "c640a60431",
+              "title": "Feeling the Pulse of the Future World: 2026 SCUT Global Summer School of Emerging Engineering Concludes",
+              "score": 0.3742896769587306,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q14",
+          "query": "What partnerships with Italian universities involve student training, joint research or Chinese-language education?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 1.0,
+            "recall@5": 0.7142857142857143,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 0.7142857142857143,
+            "top1_relevant": 1
+          },
+          "latency_ms": 27.007,
+          "results": [
+            {
+              "article_id": "c640a59444",
+              "title": "Zhang Xichun Attends China-Italy University Rectors Dialogue to Strengthen SCUT's Comprehensive Collaboration with Italian Universities",
+              "score": 0.7477992351242662,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60177",
+              "title": "SCUT Delegation Visits Europe to Strengthen International Cooperation and Advance High-Level Opening-Up",
+              "score": 0.6461125295660022,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59459",
+              "title": "SCUT Reaches Multiple Cooperation Outcomes with Italian Universities at 2025 China-Italy University Presidents' Forum Held in Beijing",
+              "score": 0.6349091459549762,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60310",
+              "title": "SCUT and Polytechnic University of Bari to Jointly Establish Confucius Institute in Bari, Italy; Official Inauguration Scheduled for October",
+              "score": 0.6239429329264935,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a61027",
+              "title": "Rector of Politecnico di Bari Visits SCUT to Advance High-Level Talent Development and Engineering Education Cooperation",
+              "score": 0.5403189825875562,
+              "grade": 3
+            }
+          ]
+        },
+        {
+          "query_id": "q15",
+          "query": "How can overseas students experience engineering courses, Chinese culture and company visits at SCUT?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.8,
+            "recall@5": 0.8,
+            "rr@5": 1.0,
+            "ndcg@5": 0.9392116896542794,
+            "ap@5": 0.8,
+            "top1_relevant": 1
+          },
+          "latency_ms": 9.911,
+          "results": [
+            {
+              "article_id": "c640a60007",
+              "title": "Greek Student Praises SCUT at a China-Greece Exchange Forum",
+              "score": 0.8094487348320407,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59472",
+              "title": "Dialogue with the World to Foster Cultural Exchange: SCUT Holds the Second Global Summer School of Emerging Engineering",
+              "score": 0.7792198063050217,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60396",
+              "title": "SCUT’s 3rd Global Summer School of Emerging Engineering Opens, with Student Participation Doubling Since Its Inaugural Edition",
+              "score": 0.7456219157808532,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60431",
+              "title": "Feeling the Pulse of the Future World: 2026 SCUT Global Summer School of Emerging Engineering Concludes",
+              "score": 0.7356876949988312,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a58676",
+              "title": "GZIC holds its 2nd International Cultural Festival",
+              "score": 0.5000445556174026,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q16",
+          "query": "What educational and research collaboration has SCUT developed with universities in Singapore?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 0.6666666666666666,
+            "rr@5": 1.0,
+            "ndcg@5": 0.9580414003446834,
+            "ap@5": 0.6666666666666666,
+            "top1_relevant": 1
+          },
+          "latency_ms": 9.989,
+          "results": [
+            {
+              "article_id": "c640a60606",
+              "title": "SCUT Visits Singapore for Collaboration Council Meeting to Deepen China-Singapore Cooperation in Science, Education and Technology",
+              "score": 0.8044931721065446,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59460",
+              "title": "SCUT President Tang Hongwu Leads a Delegation to Promote Cooperation in Asia-Pacific Area",
+              "score": 0.6217299720659684,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59444",
+              "title": "Zhang Xichun Attends China-Italy University Rectors Dialogue to Strengthen SCUT's Comprehensive Collaboration with Italian Universities",
+              "score": 0.5172289228672761,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60177",
+              "title": "SCUT Delegation Visits Europe to Strengthen International Cooperation and Advance High-Level Opening-Up",
+              "score": 0.5157339694461058,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59459",
+              "title": "SCUT Reaches Multiple Cooperation Outcomes with Italian Universities at 2025 China-Italy University Presidents' Forum Held in Beijing",
+              "score": 0.4805865863341786,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q17",
+          "query": "How did student innovation projects perform in the national or Guangdong entrepreneurship competitions?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 13.952,
+          "results": [
+            {
+              "article_id": "c640a60791",
+              "title": "13 Golds and 9 Silvers: SCUT Leads Guangdong Innovation Competition",
+              "score": 0.7446395558188426,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59455",
+              "title": "SCUT Wins 6 Gold Medals and 1 Silver Medal as the China International College Students' Innovation Competition 2025 Concludes",
+              "score": 0.7191115400939395,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59482",
+              "title": "The National Competition of Transport Science and Technology for Undergraduate Students Concluded with SCUT Smart Transportation Projects Winning Dual First Prizes",
+              "score": 0.5106989853538332,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59467",
+              "title": "SCUT Crowns Champions in the Second National College Student Fund Knowledge Competition",
+              "score": 0.4884251069962955,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59471",
+              "title": "SCUT Students Repeated Stellar Performance at the 16th Chinese Mathematics Competition for College Students",
+              "score": 0.45809435622332806,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q18",
+          "query": "Which SCUT students or alumni have won international badminton titles or medals?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.6,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 0.7838401609851355,
+            "ap@5": 0.8666666666666667,
+            "top1_relevant": 1
+          },
+          "latency_ms": 4.633,
+          "results": [
+            {
+              "article_id": "c640a61026",
+              "title": "SCUT Undergraduates Wang Weiying and Li Qian Donate Their FISU Summer World University Games Gold Medals to Their Alma Mater",
+              "score": 0.6922262935566738,
+              "grade": 2
+            },
+            {
+              "article_id": "c640a59462",
+              "title": "BWF AirBadminton World Cup Concludes: SCUT Athletes Shine on the International Stage",
+              "score": 0.6030963301603778,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59455",
+              "title": "SCUT Wins 6 Gold Medals and 1 Silver Medal as the China International College Students' Innovation Competition 2025 Concludes",
+              "score": 0.555691494322795,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60791",
+              "title": "13 Golds and 9 Silvers: SCUT Leads Guangdong Innovation Competition",
+              "score": 0.5498285878231236,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60179",
+              "title": "Kuala Lumpur Glory: SCUT’s Luo Xumin and Gao Jiaxuan Take Malaysia Masters Titles",
+              "score": 0.5077936972300146,
+              "grade": 3
+            }
+          ]
+        },
+        {
+          "query_id": "q19",
+          "query": "Which articles announce changes in the university president or chancellor positions?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 0.9197207891481876,
+            "ap@5": 0.8333333333333333,
+            "top1_relevant": 1
+          },
+          "latency_ms": 6.215,
+          "results": [
+            {
+              "article_id": "c640a59604",
+              "title": "Tang Hongwu Appointed as the Chancellor of SCUT, Yang Zhongmin Appointed as the President of SCUT",
+              "score": 0.7145182973457724,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59442",
+              "title": "SCUT President Tang Hongwu Attends the Belt and Road University Presidents Forum & Conference on Universities and Sustainable Development",
+              "score": 0.6855370976915851,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60404",
+              "title": "Yu Xiangcheng Appointed as Chancellor of South China University of Technology",
+              "score": 0.6342281138352406,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59459",
+              "title": "SCUT Reaches Multiple Cooperation Outcomes with Italian Universities at 2025 China-Italy University Presidents' Forum Held in Beijing",
+              "score": 0.5944982181990097,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59444",
+              "title": "Zhang Xichun Attends China-Italy University Rectors Dialogue to Strengthen SCUT's Comprehensive Collaboration with Italian Universities",
+              "score": 0.38237728414435745,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q20",
+          "query": "What happened at the graduation ceremony for the class of 2026?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 12.816,
+          "results": [
+            {
+              "article_id": "c640a60254",
+              "title": "SCUT Holds 2026 Commencement Ceremony, Attracting 1.7 Million Online Viewers",
+              "score": 0.7416024987043938,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60551",
+              "title": "Youthful SCUT, Dreams in Full Bloom: SCUT Holds the 2026 Freshmen Opening Ceremony",
+              "score": 0.713185286200339,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60433",
+              "title": "Significant Improvement in Student Caliber! SCUT’s 2026 Undergraduate Admissions Successfully Concludes",
+              "score": 0.42424280381812096,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60649",
+              "title": "Aggregate, a Journal Hosted by SCUT, Selected for the 2025 World‐Class Scientific and Technological Journal Catalogue",
+              "score": 0.39036282266985234,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a58676",
+              "title": "GZIC holds its 2nd International Cultural Festival",
+              "score": 0.34427107756804626,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q21",
+          "query": "What progress has SCUT made in magnetic materials for high-frequency communication components or efficient motors?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.6,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 8.682,
+          "results": [
+            {
+              "article_id": "c640a59452",
+              "title": "Advancing 5G Communication Technologies: SCUT Team Develops High-Performance Amorphous Magnetic Powder Cores",
+              "score": 0.7420314770254068,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60466",
+              "title": "The 11th Guangdong Patent Awards Announced: SCUT Emerges as the Only University to Win a Patent Gold Award",
+              "score": 0.6865624584900195,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60252",
+              "title": "SCUT’s First Special-Program Engineering Doctoral Candidate Successfully Defends Degree with Practical Achievements",
+              "score": 0.5839600572520119,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59473",
+              "title": "Nobel Chemistry Laureate Professor Ben L. Feringa Visits SCUT's \"Linhong Forum\"",
+              "score": 0.3628492815947064,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59453",
+              "title": "SCUT Professor Zhu Jizhong Elected as an Ordinary Member of the European Academy of Sciences and Arts",
+              "score": 0.3347708501675264,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q22",
+          "query": "Where is SCUT publishing a new English journal about food science, nutrition and wellbeing?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 11.634,
+          "results": [
+            {
+              "article_id": "c640a59468",
+              "title": "SCUT Debuts Food Wellness Journal for Cross-Disciplinary Food & Wellness Research",
+              "score": 0.9191053181802549,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a58675",
+              "title": "SCUT, KeAi, and Elsevier co-launch academic journal \"Food Wellness\"",
+              "score": 0.9078589264139967,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a61025",
+              "title": "SCUT Attends the 24th Conference on International Exchange of Professionals and Hosts a Featured Session on Food Science",
+              "score": 0.35959316159035665,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60649",
+              "title": "Aggregate, a Journal Hosted by SCUT, Selected for the 2025 World‐Class Scientific and Technological Journal Catalogue",
+              "score": 0.3483856075611403,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60308",
+              "title": "SCUT Undergraduate Thesis Research from Elite English-Taught Civil Engineering Program Publishes in Top Computer Science Journal",
+              "score": 0.2938740096837907,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q23",
+          "query": "What are the tuition fees and application deadline for the 2027 SCUT MBA programme?",
+          "answerable": false,
+          "metrics": {
+            "precision@5": 0.0,
+            "recall@5": 0.0,
+            "rr@5": 0.0,
+            "ndcg@5": 0.0,
+            "ap@5": 0.0,
+            "top1_relevant": 0
+          },
+          "latency_ms": 16.76,
+          "results": [
+            {
+              "article_id": "c640a60253",
+              "title": "SCUT’s International Influence Continues to Rise, with Comprehensive Strength Reaching New Heights",
+              "score": 0.5113946279672346,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60433",
+              "title": "Significant Improvement in Student Caliber! SCUT’s 2026 Undergraduate Admissions Successfully Concludes",
+              "score": 0.436411336180477,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60684",
+              "title": "School of Business Administration at SCUT Earns EQUIS Accreditation",
+              "score": 0.4297574860292991,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60447",
+              "title": "Precisely Programming the Temporal Sequence of Tumour Cell Death: SCUT Publishes Another Nature Paper!",
+              "score": 0.40370606877275217,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60606",
+              "title": "SCUT Visits Singapore for Collaboration Council Meeting to Deepen China-Singapore Cooperation in Science, Education and Technology",
+              "score": 0.36500783948902904,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q24",
+          "query": "Find a report about a SCUT campus visit by an astronaut who walked on the Moon.",
+          "answerable": false,
+          "metrics": {
+            "precision@5": 0.0,
+            "recall@5": 0.0,
+            "rr@5": 0.0,
+            "ndcg@5": 0.0,
+            "ap@5": 0.0,
+            "top1_relevant": 0
+          },
+          "latency_ms": 8.025,
+          "results": [
+            {
+              "article_id": "c640a60177",
+              "title": "SCUT Delegation Visits Europe to Strengthen International Cooperation and Advance High-Level Opening-Up",
+              "score": 0.5638424357435583,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a61027",
+              "title": "Rector of Politecnico di Bari Visits SCUT to Advance High-Level Talent Development and Engineering Education Cooperation",
+              "score": 0.5385859458660274,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60007",
+              "title": "Greek Student Praises SCUT at a China-Greece Exchange Forum",
+              "score": 0.46641563368618066,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60393",
+              "title": "Imperial College London Associate Provost (Sustainability) and SCUT Chief Advisor for Sustainable Development Anna Korre Visits SCUT",
+              "score": 0.457609408283305,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60431",
+              "title": "Feeling the Pulse of the Future World: 2026 SCUT Global Summer School of Emerging Engineering Concludes",
+              "score": 0.4407099379183384,
+              "grade": 0
+            }
+          ]
+        }
+      ]
+    },
+    "hybrid": {
+      "aggregate": {
+        "precision@5": 0.418182,
+        "recall@5": 0.882035,
+        "ndcg@5": 0.94662,
+        "top1_relevant": 1,
+        "mrr@5": 1.0,
+        "map@5": 0.86461,
+        "no_answer_empty_rate": 0,
+        "median_query_ms": 9.127,
+        "p95_query_ms": 17.387
+      },
+      "queries": [
+        {
+          "query_id": "q01",
+          "query": "What research could reduce friction in damaged knees while helping deliver treatment to cartilage?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 10.067,
+          "results": [
+            {
+              "article_id": "c640a61024",
+              "title": "SCUT Develops Injectable Coacervate Materials, Offering a New Strategy for Osteoarthritis Treatment",
+              "score": 0.9647221489288751,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60789",
+              "title": "A First in China! SCUT Technology Turns Waste Slurry into Green Cement",
+              "score": 0.30919433097978766,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60361",
+              "title": "SCUT Team Led by Professor Wang Jun Wins Second Prize of the National Natural Science Award",
+              "score": 0.2660118334656606,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59454",
+              "title": "School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 0.2583589600559642,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59761",
+              "title": "Barnacle-Inspired Biomimetic Technology: SCUT Team Develops an Underwater Adhesive",
+              "score": 0.22524978217007224,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q02",
+          "query": "How is SCUT improving cancer treatment using designed polymers, peptides or antibodies?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.8,
+            "recall@5": 0.8,
+            "rr@5": 1.0,
+            "ndcg@5": 0.9392116896542794,
+            "ap@5": 0.8,
+            "top1_relevant": 1
+          },
+          "latency_ms": 15.078,
+          "results": [
+            {
+              "article_id": "c640a59474",
+              "title": "A New Precision Tool for Targeting Tumors: SCUT Team Makes Significant Progress in Cancer Immunotherapy",
+              "score": 0.9265281185324014,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59131",
+              "title": "A New Precision Tool for Targeting Tumors: SCUT Team Makes Significant Progress in Cancer Immunotherapy",
+              "score": 0.9265281185324014,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60361",
+              "title": "SCUT Team Led by Professor Wang Jun Wins Second Prize of the National Natural Science Award",
+              "score": 0.5568410631628332,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60447",
+              "title": "Precisely Programming the Temporal Sequence of Tumour Cell Death: SCUT Publishes Another Nature Paper!",
+              "score": 0.5317818051830837,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59592",
+              "title": "SCUT Team Reports New Progress in Recombinant Protein Expression",
+              "score": 0.49225194490311636,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q03",
+          "query": "Find soft materials that protect or repair biological tissues in wet conditions, or keep drug-carrying droplets stable.",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.6,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 10.845,
+          "results": [
+            {
+              "article_id": "c640a59480",
+              "title": "SCUT Research Team Armored Condensate Droplets with \"Molecular Bodysuit\"",
+              "score": 0.9466991774679222,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a61024",
+              "title": "SCUT Develops Injectable Coacervate Materials, Offering a New Strategy for Osteoarthritis Treatment",
+              "score": 0.8519487238853481,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59761",
+              "title": "Barnacle-Inspired Biomimetic Technology: SCUT Team Develops an Underwater Adhesive",
+              "score": 0.8097737892626146,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60361",
+              "title": "SCUT Team Led by Professor Wang Jun Wins Second Prize of the National Natural Science Award",
+              "score": 0.504608780301544,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59838",
+              "title": "Novel Molecular Skeleton Editing Strategy from SCUT Advances New Drug Discovery and Precision Synthesis",
+              "score": 0.44784461792218344,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q04",
+          "query": "What is being done to improve the efficiency and durability of solar cells made from perovskites?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 0.4,
+            "rr@5": 1.0,
+            "ndcg@5": 0.6572885561341879,
+            "ap@5": 0.4,
+            "top1_relevant": 1
+          },
+          "latency_ms": 5.752,
+          "results": [
+            {
+              "article_id": "c640a59446",
+              "title": "Nature reports the breakthrough achievement of SCUT researchers in perovskite solar cells",
+              "score": 0.9829299102055951,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60359",
+              "title": "SCUT Researchers Report an Electrodeposition Strategy for Self-Assembled Molecular Interfaces in Nature",
+              "score": 0.6941776345289443,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59441",
+              "title": "SCUT Team Achieves Ultra-High Solar Reflectivity with Polymer-Based Porous Membrane, Advancing Green Passive Cooling Technology",
+              "score": 0.3032586116486066,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59481",
+              "title": "SCUT Prof. Wu Hongbin's Team Proposed a Novel Strategy to Suppress OLED Efficiency Roll-off",
+              "score": 0.29060394642417553,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59466",
+              "title": "SCUT Researchers Report a Breakthrough in Lithium Metal Batteries in Nature",
+              "score": 0.2695092134512549,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q05",
+          "query": "What advances could make rechargeable lithium batteries more practical for storing energy?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 0.6666666666666666,
+            "rr@5": 1.0,
+            "ndcg@5": 0.8838695436828513,
+            "ap@5": 0.6666666666666666,
+            "top1_relevant": 1
+          },
+          "latency_ms": 14.222,
+          "results": [
+            {
+              "article_id": "c640a59603",
+              "title": "Breakthrough Published in Nature: SCUT-Led Team Achieves Major Advance in Lithium-Organic Batteries",
+              "score": 0.9165365619570279,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59466",
+              "title": "SCUT Researchers Report a Breakthrough in Lithium Metal Batteries in Nature",
+              "score": 0.7721376113318729,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59454",
+              "title": "School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 0.4174335752113385,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59130",
+              "title": "SCUT Team School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 0.412703302742378,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59475",
+              "title": "SCUT Unveiled the World's First 20L Plasma-Assisted High-Energy Ball Mill",
+              "score": 0.3502424734119195,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q06",
+          "query": "How could hydrogen production from water become less dependent on scarce precious-metal catalysts?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 15.189,
+          "results": [
+            {
+              "article_id": "c640a59450",
+              "title": "Earth-Abundant Electrocatalysts for Acidic Oxygen Evolution enable Large-Scale Hydrogen Production: SCUT Professor Bote Zhao group Publishes in Nature Catalysis",
+              "score": 0.9703338465776414,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60178",
+              "title": "Explainable AI Reveals the Shift Toward Compound-Driven Flash Droughts —Academician Tang Hongwu’s Team Co-authors a Study in Science Advances",
+              "score": 0.35010681683475553,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59763",
+              "title": "SCUT Secures Approval for 3 Major Science and Technology Projects by the Ministry of Water Resources: Advancing Innovation in Water Conservancy Technology through Multidisciplinary Integration",
+              "score": 0.2725293676746777,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59466",
+              "title": "SCUT Researchers Report a Breakthrough in Lithium Metal Batteries in Nature",
+              "score": 0.25638256306570717,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59455",
+              "title": "SCUT Wins 6 Gold Medals and 1 Silver Medal as the China International College Students' Innovation Competition 2025 Concludes",
+              "score": 0.2443817883584361,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q07",
+          "query": "Can materials keep vehicles or enclosed spaces cooler without running conventional air conditioning?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 3.547,
+          "results": [
+            {
+              "article_id": "c640a59441",
+              "title": "SCUT Team Achieves Ultra-High Solar Reflectivity with Polymer-Based Porous Membrane, Advancing Green Passive Cooling Technology",
+              "score": 0.9612357668480208,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60052",
+              "title": "Breaking the Fidelity Bottleneck in Electron Microscopy Imaging: Collaborative Research Led by SCUT Professor Han Yu Publishes in Nature",
+              "score": 0.328544824236511,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59129",
+              "title": "Co-authored Paper by South China University of Technology Researchers Published in Nature",
+              "score": 0.302448941774413,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60789",
+              "title": "A First in China! SCUT Technology Turns Waste Slurry into Green Cement",
+              "score": 0.28450600221925815,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60403",
+              "title": "SCUT Center for Electron Microscopy Publishes Another Paper in Nature, Bringing Its Nature and Science Publications to Seven over Three Years",
+              "score": 0.2768437906966177,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q08",
+          "query": "How can waste excavated during underground railway construction become lower-carbon building material?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 38.559,
+          "results": [
+            {
+              "article_id": "c640a60789",
+              "title": "A First in China! SCUT Technology Turns Waste Slurry into Green Cement",
+              "score": 0.982126706756902,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60683",
+              "title": "High-Precision, Stress-Free Bridge Closure! SCUT Research Powers Another Megaproject in the Greater Bay Area",
+              "score": 0.41866647233682486,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60333",
+              "title": "SCUT Becomes a Council Member of the National Industry-Education Alliance for Urban Renewal",
+              "score": 0.33511681251618264,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59475",
+              "title": "SCUT Unveiled the World's First 20L Plasma-Assisted High-Energy Ball Mill",
+              "score": 0.3155072007226017,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59130",
+              "title": "SCUT Team School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 0.29524747519685657,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q09",
+          "query": "What evidence shows that nitrogen carried through the atmosphere feeds ocean ecosystems?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 7.279,
+          "results": [
+            {
+              "article_id": "c640a61053",
+              "title": "Collaborative Research Involving SCUT Published in Science, Advancing Research on the Global Marine Nitrogen Cycle",
+              "score": 0.9711231283598569,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59436",
+              "title": "The Inaugural Forum for Women Scientists in Marine Engineering Was held at SCUT",
+              "score": 0.37829700994375215,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59130",
+              "title": "SCUT Team School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 0.37460528393795556,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59480",
+              "title": "SCUT Research Team Armored Condensate Droplets with \"Molecular Bodysuit\"",
+              "score": 0.2712464380645138,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59456",
+              "title": "SCUT's National School for Elite Engineers \"Goes Global\"—The \"China–Peru Institute for Excellent Engineers\" was unveiled by Chancellor Zhang Xichun",
+              "score": 0.24915055108679918,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q10",
+          "query": "How can captured carbon dioxide help remove nitrogen pollution from municipal sewage?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 4.016,
+          "results": [
+            {
+              "article_id": "c640a59454",
+              "title": "School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 0.8897814807591125,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59130",
+              "title": "SCUT Team School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 0.8768342842222208,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60360",
+              "title": "SCUT Overcomes a Major Challenge in Methanol-Based Biomanufacturing, Setting a New Record for Microbial Methanol Tolerance",
+              "score": 0.650183372495917,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60432",
+              "title": "The Fifth! SCUT Unveils Its Third Affiliated Hospital",
+              "score": 0.5786875302165392,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a61053",
+              "title": "Collaborative Research Involving SCUT Published in Science, Advancing Research on the Global Marine Nitrogen Cycle",
+              "score": 0.5732198150319545,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q11",
+          "query": "Find research using interpretable machine learning to explain why droughts are developing more rapidly.",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 0.9737576937588317,
+            "ap@5": 0.75,
+            "top1_relevant": 1
+          },
+          "latency_ms": 15.307,
+          "results": [
+            {
+              "article_id": "c640a60178",
+              "title": "Explainable AI Reveals the Shift Toward Compound-Driven Flash Droughts —Academician Tang Hongwu’s Team Co-authors a Study in Science Advances",
+              "score": 0.9010402625568913,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59474",
+              "title": "A New Precision Tool for Targeting Tumors: SCUT Team Makes Significant Progress in Cancer Immunotherapy",
+              "score": 0.6342836957697415,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59131",
+              "title": "A New Precision Tool for Targeting Tumors: SCUT Team Makes Significant Progress in Cancer Immunotherapy",
+              "score": 0.6342836957697415,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59763",
+              "title": "SCUT Secures Approval for 3 Major Science and Technology Projects by the Ministry of Water Resources: Advancing Innovation in Water Conservancy Technology through Multidisciplinary Integration",
+              "score": 0.6328040122736958,
+              "grade": 1
+            },
+            {
+              "article_id": "c640a59594",
+              "title": "SCUT Team Breaks Bottleneck in Selective C-H Oxidation",
+              "score": 0.4898541089810521,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q12",
+          "query": "Is there a way to make language models answer specialist civil engineering questions more reliably?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 17.387,
+          "results": [
+            {
+              "article_id": "c640a60308",
+              "title": "SCUT Undergraduate Thesis Research from Elite English-Taught Civil Engineering Program Publishes in Top Computer Science Journal",
+              "score": 0.9424268783739823,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59130",
+              "title": "SCUT Team School of Environment and Energy Makes Landmark Publication as First Author in Nature Water",
+              "score": 0.5243685958610502,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60176",
+              "title": "SCUT President Yang Zhongmin Delivers Presentation at Main Forum of the 2nd Forum on Building a Leading Country Through Education and the 64th HEEC",
+              "score": 0.4470396246383409,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59474",
+              "title": "A New Precision Tool for Targeting Tumors: SCUT Team Makes Significant Progress in Cancer Immunotherapy",
+              "score": 0.4445720763090726,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59131",
+              "title": "A New Precision Tool for Targeting Tumors: SCUT Team Makes Significant Progress in Cancer Immunotherapy",
+              "score": 0.4445720763090726,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q13",
+          "query": "How is SCUT participating in international efforts to use artificial intelligence for sustainable development?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 0.5,
+            "rr@5": 1.0,
+            "ndcg@5": 0.821621226472388,
+            "ap@5": 0.5,
+            "top1_relevant": 1
+          },
+          "latency_ms": 16.92,
+          "results": [
+            {
+              "article_id": "c640a61054",
+              "title": "SCUT Joins the UNU Global AI Network",
+              "score": 0.9169055190427894,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60850",
+              "title": "SCUT Attends Multiple International Exchange Events, Exploring New Opportunities for Educational Cooperation in the AI Era",
+              "score": 0.5527955912510913,
+              "grade": 2
+            },
+            {
+              "article_id": "c640a59442",
+              "title": "SCUT President Tang Hongwu Attends the Belt and Road University Presidents Forum & Conference on Universities and Sustainable Development",
+              "score": 0.5323119020443763,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60396",
+              "title": "SCUT’s 3rd Global Summer School of Emerging Engineering Opens, with Student Participation Doubling Since Its Inaugural Edition",
+              "score": 0.4990396180026252,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60393",
+              "title": "Imperial College London Associate Provost (Sustainability) and SCUT Chief Advisor for Sustainable Development Anna Korre Visits SCUT",
+              "score": 0.4964426187208381,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q14",
+          "query": "What partnerships with Italian universities involve student training, joint research or Chinese-language education?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.8,
+            "recall@5": 0.5714285714285714,
+            "rr@5": 1.0,
+            "ndcg@5": 0.8687949224876581,
+            "ap@5": 0.5714285714285714,
+            "top1_relevant": 1
+          },
+          "latency_ms": 7.002,
+          "results": [
+            {
+              "article_id": "c640a59444",
+              "title": "Zhang Xichun Attends China-Italy University Rectors Dialogue to Strengthen SCUT's Comprehensive Collaboration with Italian Universities",
+              "score": 0.9243397705372798,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60310",
+              "title": "SCUT and Polytechnic University of Bari to Jointly Establish Confucius Institute in Bari, Italy; Official Inauguration Scheduled for October",
+              "score": 0.8039069448933379,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a61027",
+              "title": "Rector of Politecnico di Bari Visits SCUT to Advance High-Level Talent Development and Engineering Education Cooperation",
+              "score": 0.796160762772651,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60177",
+              "title": "SCUT Delegation Visits Europe to Strengthen International Cooperation and Advance High-Level Opening-Up",
+              "score": 0.7259295053316552,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59443",
+              "title": "Mutual Commitment and Model Collaboration: SCUT-Nantes 20thAnniversary Celebration and Alumni Association Inauguration Ceremony Held",
+              "score": 0.6640915033725819,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q15",
+          "query": "How can overseas students experience engineering courses, Chinese culture and company visits at SCUT?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.8,
+            "recall@5": 0.8,
+            "rr@5": 1.0,
+            "ndcg@5": 0.9392116896542794,
+            "ap@5": 0.8,
+            "top1_relevant": 1
+          },
+          "latency_ms": 11.268,
+          "results": [
+            {
+              "article_id": "c640a59472",
+              "title": "Dialogue with the World to Foster Cultural Exchange: SCUT Holds the Second Global Summer School of Emerging Engineering",
+              "score": 0.9337659418915065,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60007",
+              "title": "Greek Student Praises SCUT at a China-Greece Exchange Forum",
+              "score": 0.8284031348538113,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60396",
+              "title": "SCUT’s 3rd Global Summer School of Emerging Engineering Opens, with Student Participation Doubling Since Its Inaugural Edition",
+              "score": 0.6341257780778289,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60431",
+              "title": "Feeling the Pulse of the Future World: 2026 SCUT Global Summer School of Emerging Engineering Concludes",
+              "score": 0.5452188291031952,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a61027",
+              "title": "Rector of Politecnico di Bari Visits SCUT to Advance High-Level Talent Development and Engineering Education Cooperation",
+              "score": 0.5158323756953118,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q16",
+          "query": "What educational and research collaboration has SCUT developed with universities in Singapore?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 0.6666666666666666,
+            "rr@5": 1.0,
+            "ndcg@5": 0.9580414003446834,
+            "ap@5": 0.6666666666666666,
+            "top1_relevant": 1
+          },
+          "latency_ms": 5.211,
+          "results": [
+            {
+              "article_id": "c640a60606",
+              "title": "SCUT Visits Singapore for Collaboration Council Meeting to Deepen China-Singapore Cooperation in Science, Education and Technology",
+              "score": 0.9413479516319634,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59460",
+              "title": "SCUT President Tang Hongwu Leads a Delegation to Promote Cooperation in Asia-Pacific Area",
+              "score": 0.5415886198759992,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59444",
+              "title": "Zhang Xichun Attends China-Italy University Rectors Dialogue to Strengthen SCUT's Comprehensive Collaboration with Italian Universities",
+              "score": 0.5032820672702794,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59465",
+              "title": "Particle Engulfment Printing Overcomes Longstanding Challenges: SCUT research group published new Soft Electronics Manufacturing Method in Nature electronics",
+              "score": 0.46115015726390796,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59459",
+              "title": "SCUT Reaches Multiple Cooperation Outcomes with Italian Universities at 2025 China-Italy University Presidents' Forum Held in Beijing",
+              "score": 0.4279329918904369,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q17",
+          "query": "How did student innovation projects perform in the national or Guangdong entrepreneurship competitions?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 4.982,
+          "results": [
+            {
+              "article_id": "c640a60791",
+              "title": "13 Golds and 9 Silvers: SCUT Leads Guangdong Innovation Competition",
+              "score": 0.9233918667456527,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59455",
+              "title": "SCUT Wins 6 Gold Medals and 1 Silver Medal as the China International College Students' Innovation Competition 2025 Concludes",
+              "score": 0.8124876533488677,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59482",
+              "title": "The National Competition of Transport Science and Technology for Undergraduate Students Concluded with SCUT Smart Transportation Projects Winning Dual First Prizes",
+              "score": 0.7696551253371212,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59467",
+              "title": "SCUT Crowns Champions in the Second National College Student Fund Knowledge Competition",
+              "score": 0.630082015860224,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a61055",
+              "title": "SCUT Achieves Outstanding Results at the 31st National English Speaking Competition Finals",
+              "score": 0.5772570495327951,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q18",
+          "query": "Which SCUT students or alumni have won international badminton titles or medals?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.6,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 0.7838401609851355,
+            "ap@5": 0.8666666666666667,
+            "top1_relevant": 1
+          },
+          "latency_ms": 3.732,
+          "results": [
+            {
+              "article_id": "c640a61026",
+              "title": "SCUT Undergraduates Wang Weiying and Li Qian Donate Their FISU Summer World University Games Gold Medals to Their Alma Mater",
+              "score": 0.907667888067002,
+              "grade": 2
+            },
+            {
+              "article_id": "c640a59462",
+              "title": "BWF AirBadminton World Cup Concludes: SCUT Athletes Shine on the International Stage",
+              "score": 0.7928351117386276,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59455",
+              "title": "SCUT Wins 6 Gold Medals and 1 Silver Medal as the China International College Students' Innovation Competition 2025 Concludes",
+              "score": 0.6199735371725065,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60791",
+              "title": "13 Golds and 9 Silvers: SCUT Leads Guangdong Innovation Competition",
+              "score": 0.5946305012864621,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60179",
+              "title": "Kuala Lumpur Glory: SCUT’s Luo Xumin and Gao Jiaxuan Take Malaysia Masters Titles",
+              "score": 0.5871139374004464,
+              "grade": 3
+            }
+          ]
+        },
+        {
+          "query_id": "q19",
+          "query": "Which articles announce changes in the university president or chancellor positions?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 15.617,
+          "results": [
+            {
+              "article_id": "c640a60404",
+              "title": "Yu Xiangcheng Appointed as Chancellor of South China University of Technology",
+              "score": 0.8902684341505721,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59604",
+              "title": "Tang Hongwu Appointed as the Chancellor of SCUT, Yang Zhongmin Appointed as the President of SCUT",
+              "score": 0.7646469264593726,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59447",
+              "title": "Addressing Climate Change with Mathematical Models: SCUT Teams Win First Prize at China Post-Graduate Mathematical Contest in Modeling",
+              "score": 0.6476671842580424,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a61039",
+              "title": "SCUT Chancellor Yu Xiangcheng Leads Delegation to Hong Kong to Advance Collaboration",
+              "score": 0.5267785969270675,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60813",
+              "title": "SCUT and Yuexiu Group Forge Strategic Partnership to Help “Shape a New Guangzhou”",
+              "score": 0.47909531740550293,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q20",
+          "query": "What happened at the graduation ceremony for the class of 2026?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.2,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 9.779,
+          "results": [
+            {
+              "article_id": "c640a60254",
+              "title": "SCUT Holds 2026 Commencement Ceremony, Attracting 1.7 Million Online Viewers",
+              "score": 0.9224807496113181,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60551",
+              "title": "Youthful SCUT, Dreams in Full Bloom: SCUT Holds the 2026 Freshmen Opening Ceremony",
+              "score": 0.5837423550263559,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60433",
+              "title": "Significant Improvement in Student Caliber! SCUT’s 2026 Undergraduate Admissions Successfully Concludes",
+              "score": 0.47500019760253276,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60431",
+              "title": "Feeling the Pulse of the Future World: 2026 SCUT Global Summer School of Emerging Engineering Concludes",
+              "score": 0.43479169002897244,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60649",
+              "title": "Aggregate, a Journal Hosted by SCUT, Selected for the 2025 World‐Class Scientific and Technological Journal Catalogue",
+              "score": 0.4068499568457977,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q21",
+          "query": "What progress has SCUT made in magnetic materials for high-frequency communication components or efficient motors?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.6,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 8.476,
+          "results": [
+            {
+              "article_id": "c640a59452",
+              "title": "Advancing 5G Communication Technologies: SCUT Team Develops High-Performance Amorphous Magnetic Powder Cores",
+              "score": 0.9226094431076219,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60252",
+              "title": "SCUT’s First Special-Program Engineering Doctoral Candidate Successfully Defends Degree with Practical Achievements",
+              "score": 0.7906019538852666,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60466",
+              "title": "The 11th Guangdong Patent Awards Announced: SCUT Emerges as the Only University to Win a Patent Gold Award",
+              "score": 0.6172654727138248,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a59453",
+              "title": "SCUT Professor Zhu Jizhong Elected as an Ordinary Member of the European Academy of Sciences and Arts",
+              "score": 0.4593989418924787,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59473",
+              "title": "Nobel Chemistry Laureate Professor Ben L. Feringa Visits SCUT's \"Linhong Forum\"",
+              "score": 0.41926872704814067,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q22",
+          "query": "Where is SCUT publishing a new English journal about food science, nutrition and wellbeing?",
+          "answerable": true,
+          "metrics": {
+            "precision@5": 0.4,
+            "recall@5": 1.0,
+            "rr@5": 1.0,
+            "ndcg@5": 1.0,
+            "ap@5": 1.0,
+            "top1_relevant": 1
+          },
+          "latency_ms": 6.309,
+          "results": [
+            {
+              "article_id": "c640a59468",
+              "title": "SCUT Debuts Food Wellness Journal for Cross-Disciplinary Food & Wellness Research",
+              "score": 0.9757315954540764,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a58675",
+              "title": "SCUT, KeAi, and Elsevier co-launch academic journal \"Food Wellness\"",
+              "score": 0.9616977632706425,
+              "grade": 3
+            },
+            {
+              "article_id": "c640a60308",
+              "title": "SCUT Undergraduate Thesis Research from Elite English-Taught Civil Engineering Program Publishes in Top Computer Science Journal",
+              "score": 0.44592095434589263,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60649",
+              "title": "Aggregate, a Journal Hosted by SCUT, Selected for the 2025 World‐Class Scientific and Technological Journal Catalogue",
+              "score": 0.44228531391242126,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a61025",
+              "title": "SCUT Attends the 24th Conference on International Exchange of Professionals and Hosts a Featured Session on Food Science",
+              "score": 0.3431935467235268,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q23",
+          "query": "What are the tuition fees and application deadline for the 2027 SCUT MBA programme?",
+          "answerable": false,
+          "metrics": {
+            "precision@5": 0.0,
+            "recall@5": 0.0,
+            "rr@5": 0.0,
+            "ndcg@5": 0.0,
+            "ap@5": 0.0,
+            "top1_relevant": 0
+          },
+          "latency_ms": 5.579,
+          "results": [
+            {
+              "article_id": "c640a60684",
+              "title": "School of Business Administration at SCUT Earns EQUIS Accreditation",
+              "score": 0.8289272458087897,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60606",
+              "title": "SCUT Visits Singapore for Collaboration Council Meeting to Deepen China-Singapore Cooperation in Science, Education and Technology",
+              "score": 0.7586880662718153,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60447",
+              "title": "Precisely Programming the Temporal Sequence of Tumour Cell Death: SCUT Publishes Another Nature Paper!",
+              "score": 0.7493484738236602,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60253",
+              "title": "SCUT’s International Influence Continues to Rise, with Comprehensive Strength Reaching New Heights",
+              "score": 0.7258467623490839,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59480",
+              "title": "SCUT Research Team Armored Condensate Droplets with \"Molecular Bodysuit\"",
+              "score": 0.3244864858201365,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "query_id": "q24",
+          "query": "Find a report about a SCUT campus visit by an astronaut who walked on the Moon.",
+          "answerable": false,
+          "metrics": {
+            "precision@5": 0.0,
+            "recall@5": 0.0,
+            "rr@5": 0.0,
+            "ndcg@5": 0.0,
+            "ap@5": 0.0,
+            "top1_relevant": 0
+          },
+          "latency_ms": 4.512,
+          "results": [
+            {
+              "article_id": "c640a61027",
+              "title": "Rector of Politecnico di Bari Visits SCUT to Advance High-Level Talent Development and Engineering Education Cooperation",
+              "score": 0.8604063885231418,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59473",
+              "title": "Nobel Chemistry Laureate Professor Ben L. Feringa Visits SCUT's \"Linhong Forum\"",
+              "score": 0.7964945916128193,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60393",
+              "title": "Imperial College London Associate Provost (Sustainability) and SCUT Chief Advisor for Sustainable Development Anna Korre Visits SCUT",
+              "score": 0.7552642209880125,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a59472",
+              "title": "Dialogue with the World to Foster Cultural Exchange: SCUT Holds the Second Global Summer School of Emerging Engineering",
+              "score": 0.7059844643716988,
+              "grade": 0
+            },
+            {
+              "article_id": "c640a60007",
+              "title": "Greek Student Praises SCUT at a China-Greece Exchange Forum",
+              "score": 0.6741868242358349,
+              "grade": 0
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

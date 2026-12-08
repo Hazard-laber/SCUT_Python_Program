@@ -1,0 +1,4 @@
+# Optional: install to enable TF-IDF + SVD semantic search.
+# BM25 and the data-preparation tool also work with Python's standard library.
+numpy>=1.24,<3
+scikit-learn>=1.3,<2
