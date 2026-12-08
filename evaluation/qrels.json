@@ -1,0 +1,278 @@
+{
+  "metadata": {
+    "schema_version": 1,
+    "created_date": "2026-12-08",
+    "author": "Independent evaluation sub-agent (AI-authored; not a human assessor)",
+    "judgement_status": "agent-authored, source-reviewed, preliminary judgement, not human-validated",
+    "corpus_source": "Member 2 data/news.json at the supplied GitHub PR snapshot; 120 news records",
+    "corpus_sha256": "e0f089d6b58c14dc5ff75d4e8b41ca0dfc3eb0ecf2945a93cded4742bc4766ce",
+    "corpus_count": 120,
+    "construction": "All 120 article titles and full available content were reviewed before writing queries and relevance judgements. The evaluator did not inspect the new search implementation, its ranking output, or the repository member-3 implementation, and did not run retrieval.",
+    "grades": {
+      "3": "Directly addresses the requested subject or information need in substantive detail.",
+      "2": "Substantially useful but less focused, less detailed, or addresses one central part of a compound request.",
+      "1": "Limited contextual relevance with a concrete connection; does not itself answer the central request.",
+      "0": "Not judged relevant; omitted from relevance maps."
+    },
+    "duplicate_policy": "Different article IDs/URLs that report the same relevant study are all labelled. Evaluation counts corpus records, not deduplicated story clusters.",
+    "no_answer_policy": "Queries q23 and q24 have no directly relevant corpus records. Do not include them in denominators for answerable-query recall, MRR or nDCG. Report empty-result behaviour separately; retrieval results are not generated factual answers.",
+    "limitations": [
+      "These are AI-authored preliminary source-based judgements, not a human-labelled benchmark, human user study or independently verified factual assessment of the source news.",
+      "Queries were written after reading the corpus, so the set measures performance on this fixed corpus and is not a blind sample of real user queries.",
+      "No second assessor or inter-annotator agreement is available; ambiguous grades should be reviewed by teammates before using results in the final report.",
+      "The set contains 22 answerable and 2 no-answer English queries and cannot establish general semantic understanding, bilingual quality or performance on future news.",
+      "The source includes related or near-duplicate stories at separate URLs. All relevant record IDs are labelled, which can make record-level recall lower when returning one result per story.",
+      "One corpus record has an empty body; judgements use only available title and body and do not crawl or verify external pages."
+    ]
+  },
+  "queries": [
+    {
+      "id": "q01",
+      "query": "What research could reduce friction in damaged knees while helping deliver treatment to cartilage?",
+      "type": "biomedical_concept",
+      "relevance": {
+        "c640a61024": 3
+      },
+      "rationale": "The article develops cartilage-binding injectable coacervates for sustained joint lubrication, payload delivery and osteoarthritis therapy. Other coacervate reports concern tissue sealing or droplet stability rather than joints."
+    },
+    {
+      "id": "q02",
+      "query": "How is SCUT improving cancer treatment using designed polymers, peptides or antibodies?",
+      "type": "multi_article_biomedical",
+      "relevance": {
+        "c640a60447": 3,
+        "c640a60361": 3,
+        "c640a59474": 3,
+        "c640a59131": 3,
+        "c640a60650": 2
+      },
+      "rationale": "The peptide study programs tumour-cell death; the award article describes tumour-activated polymer drug delivery; the two nano-antibody reports describe the same polymer-composite nano-adaptor study at different URLs. The cobalt report is directly about cancer treatment but does not focus on polymer, peptide or antibody design."
+    },
+    {
+      "id": "q03",
+      "query": "Find soft materials that protect or repair biological tissues in wet conditions, or keep drug-carrying droplets stable.",
+      "type": "materials_concept",
+      "relevance": {
+        "c640a59761": 3,
+        "c640a61024": 3,
+        "c640a59480": 3
+      },
+      "rationale": "These reports respectively describe wet tissue adhesion and sealing, cartilage lubrication and repair, and polymer-membranized stable coacervate droplets with drug-delivery potential. General soft-matter symposium coverage is too diffuse for this request."
+    },
+    {
+      "id": "q04",
+      "query": "What is being done to improve the efficiency and durability of solar cells made from perovskites?",
+      "type": "multi_article_energy",
+      "relevance": {
+        "c640a60359": 3,
+        "c640a59446": 3,
+        "c640a59476": 3,
+        "c640a59458": 2,
+        "c640a59129": 2
+      },
+      "rationale": "Electrodeposited molecular interfaces improve device efficiency and stability; inorganic tandem photovoltaics improve photothermal stability; the organic diradical study concerns perovskite photovoltaic interfaces. Both atomic-imaging reports explain defects and degradation in the same hybrid perovskite study, providing relevant mechanisms rather than a demonstrated solar-device improvement."
+    },
+    {
+      "id": "q05",
+      "query": "What advances could make rechargeable lithium batteries more practical for storing energy?",
+      "type": "multi_article_energy",
+      "relevance": {
+        "c640a59603": 3,
+        "c640a59466": 3,
+        "c640a59455": 2
+      },
+      "rationale": "The lithium-organic electrode and lithium-metal electrolyte reports directly address practical capacity, cycling or interface problems. The competition article includes a gold-winning fast-charging solid-state lithium battery project but gives little technical detail. A general energy-storage laboratory agreement is not an actual battery advance."
+    },
+    {
+      "id": "q06",
+      "query": "How could hydrogen production from water become less dependent on scarce precious-metal catalysts?",
+      "type": "energy_paraphrase",
+      "relevance": {
+        "c640a59450": 3
+      },
+      "rationale": "The acidic oxygen-evolution article reviews earth-abundant catalyst design to replace scarce expensive iridium in PEM water electrolysis. Hydrogen purification and hydrogen-storage materials do not answer the production-catalyst question."
+    },
+    {
+      "id": "q07",
+      "query": "Can materials keep vehicles or enclosed spaces cooler without running conventional air conditioning?",
+      "type": "energy_application",
+      "relevance": {
+        "c640a59441": 3
+      },
+      "rationale": "The porous polymer membrane reflects sunlight and enables passive radiative cooling, including tests in enclosed cavities and proposed vehicle applications."
+    },
+    {
+      "id": "q08",
+      "query": "How can waste excavated during underground railway construction become lower-carbon building material?",
+      "type": "environment_application",
+      "relevance": {
+        "c640a60789": 3
+      },
+      "rationale": "The article reports turning shield-tunnelling spoil and slurry into cementitious material used in a railway station, with lower reported emissions and costs. General solid-waste recycling applications are insufficiently specific."
+    },
+    {
+      "id": "q09",
+      "query": "What evidence shows that nitrogen carried through the atmosphere feeds ocean ecosystems?",
+      "type": "environment_concept",
+      "relevance": {
+        "c640a61053": 3
+      },
+      "rationale": "The Science collaboration concerns atmospheric organic nitrogen as an ocean nutrient source, supported by SCUT marine aerosol observations. Wastewater nitrogen removal addresses a different environment and purpose."
+    },
+    {
+      "id": "q10",
+      "query": "How can captured carbon dioxide help remove nitrogen pollution from municipal sewage?",
+      "type": "environment_cross_domain",
+      "relevance": {
+        "c640a59130": 3,
+        "c640a59454": 3
+      },
+      "rationale": "Both URLs report the same electrochemical-biological hybrid approach: CO2 conversion supplies formate for wastewater denitrification. Both are relevant corpus records and must receive credit."
+    },
+    {
+      "id": "q11",
+      "query": "Find research using interpretable machine learning to explain why droughts are developing more rapidly.",
+      "type": "ai_environment",
+      "relevance": {
+        "c640a60178": 3,
+        "c640a59763": 1
+      },
+      "rationale": "The flash-drought study uses explainable AI to identify warming, greening and compound drivers. The water-resource project article is a limited contextual match because one approved project investigates abrupt drought-flood transitions and forecasting, without presenting the flash-drought XAI finding."
+    },
+    {
+      "id": "q12",
+      "query": "Is there a way to make language models answer specialist civil engineering questions more reliably?",
+      "type": "ai_application",
+      "relevance": {
+        "c640a60308": 3
+      },
+      "rationale": "The DOKE-RAG report directly addresses errors in civil-engineering LLM Q&A using multimodal knowledge graphs and retrieval. Broad AI policy and international exchange news does not explain such a method."
+    },
+    {
+      "id": "q13",
+      "query": "How is SCUT participating in international efforts to use artificial intelligence for sustainable development?",
+      "type": "ai_international",
+      "relevance": {
+        "c640a61054": 3,
+        "c640a59444": 2,
+        "c640a60850": 2,
+        "c640a61039": 1
+      },
+      "rationale": "The UNU network is the direct match linking AI, international governance and sustainability. The Sino-Italian centre addresses joint AI innovation; the education-exchange article discusses cooperation in the AI era. The Hong Kong delegation proposes collaborative AI research platforms but does not substantively discuss AI for sustainability."
+    },
+    {
+      "id": "q14",
+      "query": "What partnerships with Italian universities involve student training, joint research or Chinese-language education?",
+      "type": "multi_article_international_education",
+      "relevance": {
+        "c640a61027": 3,
+        "c640a60790": 2,
+        "c640a60310": 3,
+        "c640a60177": 3,
+        "c640a59459": 3,
+        "c640a59444": 3,
+        "c640a59678": 1
+      },
+      "rationale": "Bari visits and the Confucius Institute address education and exchanges; the Europe visit details Turin and Milan joint degree programmes; the forum and rectors dialogue cover Italian agreements and joint research. The Europe-Confucius report includes the Bari institute among three institutions. The staff-placement report includes Politecnico di Torino but gives only a general training summary."
+    },
+    {
+      "id": "q15",
+      "query": "How can overseas students experience engineering courses, Chinese culture and company visits at SCUT?",
+      "type": "multi_article_international_education",
+      "relevance": {
+        "c640a60431": 3,
+        "c640a60396": 3,
+        "c640a60007": 3,
+        "c640a59472": 3,
+        "c640a60393": 2
+      },
+      "rationale": "The two 2026 summer-school reports, the Greek participant account and the second summer-school report all describe international academic and cultural activities, including enterprise visits. The Imperial delegation report describes bidirectional summer-school collaboration but offers fewer programme details. The cultural festival lacks the engineering-course component."
+    },
+    {
+      "id": "q16",
+      "query": "What educational and research collaboration has SCUT developed with universities in Singapore?",
+      "type": "international_education",
+      "relevance": {
+        "c640a60606": 3,
+        "c640a59460": 3,
+        "c640a59678": 1
+      },
+      "rationale": "The Singapore visit details NUS joint education, NTU research and exchanges; the Asia-Pacific visit includes both Singapore universities and agreements. The staff-placement report includes NTU as a host, providing a narrower example. Merely listing Singapore partner universities among summer-school attendees is excluded."
+    },
+    {
+      "id": "q17",
+      "query": "How did student innovation projects perform in the national or Guangdong entrepreneurship competitions?",
+      "type": "multi_article_student_competition",
+      "relevance": {
+        "c640a60791": 3,
+        "c640a59455": 3
+      },
+      "rationale": "These are the Guangdong 2026 and national 2025 China International College Students Innovation Competition results. The latter also lists project themes. Unrelated subject or sports contests are excluded."
+    },
+    {
+      "id": "q18",
+      "query": "Which SCUT students or alumni have won international badminton titles or medals?",
+      "type": "multi_article_sport",
+      "relevance": {
+        "c640a60179": 3,
+        "c640a59462": 3,
+        "c640a61026": 2
+      },
+      "rationale": "The Malaysia Masters and AirBadminton World Cup reports identify badminton champions and medals. The medal-donation report includes Li Qian and her two badminton gold medals, alongside a diver, so it is relevant but less focused."
+    },
+    {
+      "id": "q19",
+      "query": "Which articles announce changes in the university president or chancellor positions?",
+      "type": "leadership_appointments",
+      "relevance": {
+        "c640a60404": 3,
+        "c640a59604": 3
+      },
+      "rationale": "Both are explicit appointment announcements: Yu Xiangcheng as chancellor, and the earlier Tang Hongwu/Yang Zhongmin appointments. Articles merely quoting leaders at events are not appointment reports. This is a historical news query, not a claim about current officeholders."
+    },
+    {
+      "id": "q20",
+      "query": "What happened at the graduation ceremony for the class of 2026?",
+      "type": "graduation_event",
+      "relevance": {
+        "c640a60254": 3
+      },
+      "rationale": "The commencement report describes graduate numbers, addresses, degree conferral, tassel turning, awards, performances and livestream audiences. Individual doctoral defences are not the requested class-wide ceremony."
+    },
+    {
+      "id": "q21",
+      "query": "What progress has SCUT made in magnetic materials for high-frequency communication components or efficient motors?",
+      "type": "multi_article_materials",
+      "relevance": {
+        "c640a59452": 3,
+        "c640a60466": 3,
+        "c640a60252": 3
+      },
+      "rationale": "The powder-core research concerns high-frequency low-loss magnetic performance for 5G; the patent report describes scalable high-performance magnetic cores; the practice-based doctorate reports soft magnetic alloy materials for high-efficiency motors."
+    },
+    {
+      "id": "q22",
+      "query": "Where is SCUT publishing a new English journal about food science, nutrition and wellbeing?",
+      "type": "academic_publishing",
+      "relevance": {
+        "c640a58675": 3,
+        "c640a59468": 3
+      },
+      "rationale": "Both reports describe the Food Wellness launch, research scope, partnership with KeAi/Elsevier, and SCUT editorial office. Aggregate is a different journal and is not about the requested food-and-wellbeing subject."
+    },
+    {
+      "id": "q23",
+      "query": "What are the tuition fees and application deadline for the 2027 SCUT MBA programme?",
+      "type": "no_answer",
+      "relevance": {},
+      "rationale": "No corpus article supplies 2027 MBA fees or application deadlines. EQUIS accreditation mentions business education and accreditation bodies, not these admissions facts."
+    },
+    {
+      "id": "q24",
+      "query": "Find a report about a SCUT campus visit by an astronaut who walked on the Moon.",
+      "type": "no_answer",
+      "relevance": {},
+      "rationale": "No article in this corpus reports such a visitor or event. Aerospace material applications, international visitors and honorary appointments do not satisfy this request."
+    }
+  ]
+}
