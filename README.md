@@ -4,12 +4,8 @@
 
 从华南理工大学英文官网新闻栏目采集站点上的全部新闻（当前共 120 篇），经清洗入库、建立索引后，通过网页界面提供检索服务。
 
-> **当前状态**：采集（Task 1，PR #1）、索引检索（Task 3，PR #2）、网页界面（Task 4）都已就位，
-> `python run_web.py` 可以启动并检索；语料已扩充到 **120 篇**。
-> **只剩清洗入库（Task 2）没实现**。
->
-> ⚠️ 唯一的影响：`data/scut_news.db` 还是旧的 **50 条**，所以现在网页只能检索到 50 篇；
-> Task 2 补上并重跑后，数据库变成 120 条，检索才会覆盖全部语料。
+> **当前状态**：五个 Task 全部完成，`python run_web.py` 可启动，语料 **119 篇**
+> （120 篇原始数据中有 1 篇正文为空，入库时被跳过）。
 
 ---
 
@@ -18,34 +14,28 @@
 | 任务 | 文件 | 状态 | 说明 |
 |---|---|---|---|
 | Task 1 采集 | `src/crawler.py` | ✅ **已完成** | 抓取站点**全部未采集**的新闻 → `data/news.json`（PR #1，yjhrua） |
-| Task 2 清洗入库 | `src/build_database.py` | ❌ **待实现** | `news.json` → 清洗 → `data/scut_news.db` |
+| Task 2 清洗入库 | `src/build_database.py` | ✅ **已完成** | `news.json` → 清洗 → `data/scut_news.db`（119 条） |
 | Task 3 索引检索 | `src/search.py` | ✅ **已完成** | BM25 + TF-IDF/SVD 混合检索（PR #2，samxi666666） |
 | Task 4 界面 | `src/web/app.py` + `templates/` + `static/` | ⚠️ **已实现，仍需调整** | 已能与 Task 3 对接跑通，界面打磨见第七节 |
 | Task 5 集成 | `run_web.py` | ✅ 已完成 | 会检查模块缺失并给出提示 |
-| 数据 | `data/news.json`、`data/raw/`、`data/scut_news.db` | ⚠️ 部分就绪 | `news.json` **120 篇**（2024-07-31 ~ 2026-11-30）、`raw/` 120 个 HTML；`scut_news.db` 仍是旧的 **50 条** |
+| 数据 | `data/news.json`、`data/raw/`、`data/scut_news.db` | ✅ 已完成 | `news.json` **120 篇**、`raw/` 120 个 HTML、`scut_news.db` **119 条**（1 篇正文为空已跳过） |
 
 依赖链（箭头方向是「谁需要谁」）：
 
 ```
-crawler.py（已完成）→ news.json（120 篇）→ build_database.py（待实现）→ scut_news.db（当前 50 条）
-                                                                              ↓
-                                                                    search.py（已完成，读库建索引）
-                                                                              ↓
-                                                                    web/app.py（已实现，调检索）
-                                                                              ↓
-                                                                    run_web.py（启动入口）
+crawler.py（已完成）→ news.json（120 篇）→ build_database.py（已完成）→ scut_news.db（119 条）
+                                                                          ↓
+                                                                search.py（已完成，读库建索引）
+                                                                          ↓
+                                                                web/app.py（已完成，调检索）
+                                                                          ↓
+                                                                run_web.py（启动入口）
 ```
 
-**现在只缺 Task 2：**
+**全链路已打通**：`python run_web.py` 启动后 `/healthz` 返回 `{"articles":119,...}`。
 
-- 补上后重跑一次，`scut_news.db` 从 50 条变成 120 条；
-- 网页无需改动，重启 `run_web.py` 就会索引到全部 120 篇（`/healthz` 的 `articles` 会变成 120）。
-
-> Task 2 的参考实现可从 git 历史取（看完自己写一版更好）：
-> ```powershell
-> git show 17573ae:src/build_database.py
-> ```
-> Task 1 和 Task 3 的参考实现已经不需要了——它们就在仓库里。
+> 关于 119 而不是 120：`data/news.json` 里有 1 篇（`c640a58673`）正文为空，
+> 入库时按规则跳过，所以数据库是 119 条。这是预期行为，不是丢了数据。
 
 ---
 
@@ -63,7 +53,7 @@ final_program/
 ├── src/
 │   ├── __init__.py
 │   ├── crawler.py             # 【已完成】Task 1 采集（430 行，PR #1）
-│   ├── build_database.py      # 【待实现】Task 2 清洗入库
+│   ├── build_database.py      # 【已完成】Task 2 清洗入库
 │   ├── search.py              # 【已完成】Task 3 索引与检索（539 行，PR #2）
 │   ├── check_env.py           # 环境自检（依赖 crawler.py）
 │   └── web/                   # 【已实现，仍需调整】Task 4 界面
@@ -83,7 +73,7 @@ final_program/
 └── data/                      # 数据，只读不写逻辑
     ├── news.json              # 120 篇（2024-07-31 ~ 2026-11-30）
     ├── raw/                   # 120 个原始 HTML（离线重解析用）
-    ├── scut_news.db           # SQLite，当前 50 条，等 Task 2 重建
+    ├── scut_news.db           # SQLite，119 条（由 build_database.py 生成）
     └── PROVENANCE.json        # 数据来源与校验信息（PR #2）
 ```
 
@@ -161,46 +151,48 @@ CREATE INDEX IF NOT EXISTS idx_news_title ON news(title);
 | `word_count` | 正文英文词数 |
 | `stored_at` | 入库时间 |
 
-### 3.4 Task 2：`src/build_database.py` 入库契约
+### 3.4 Task 2：`src/build_database.py` 入库契约（已完成）
 
 **这个模块把 `news.json` 变成 `scut_news.db`，是 Task 3 的数据来源。**
 
 | 项 | 内容 |
 |---|---|
 | 运行 | `python src/build_database.py`（无参数） |
-| 输入 | `data/news.json` |
+| 输入 | `data/news.json`（120 篇） |
 | 输出 | `data/scut_news.db`，表结构与索引见 3.3（不存在就建表） |
-| 标准输出 | 逐条进度 + 最后汇总「写入 N 条 / 跳过 M 条」 |
+| 实测结果 | **119 条**入库，1 条（`c640a58673`）正文为空按规则跳过 |
+| 标准输出 | 清洗统计 + 跳过明细 + 汇总「入库前 / 本批处理 / 入库后」 |
 
-#### 必须做到的事
+#### 已实现的行为
 
-1. **幂等**：反复运行不产生重复记录。`url` 和 `article_id` 都设 `UNIQUE`，
-   配合 `INSERT OR REPLACE`，第二次运行只是更新既有行，条数不变。
-2. **文本清洗**（这是 Task 2 的核心，也是报告里要写的部分）：
-   - 去掉 HTML 标签（残留的 `<p>`、`&nbsp;` 等）；
-   - 还原 HTML 实体（`&amp;` → `&`、`&#39;` → `'`、`&quot;` → `"`）；
-   - 删除零宽字符（`\u200b`、`\ufeff`）和多余空白（连续空格/制表符合并为一个空格）；
-   - 段落之间统一用 `\n` 分隔，段落内不换行。
+1. **幂等**：`url`、`article_id` 都是 `UNIQUE`，用
+   `INSERT ... ON CONFLICT(url) DO UPDATE`（原地更新，`id` 不变，比 `INSERT OR REPLACE` 更适合反复运行）。
+   实测跑两次，条数都是 119。
+2. **文本清洗**（Task 2 的核心）：
+   - 先删 `<script>/<style>` 整块，再把 `<br> <p> <div>` 等块级标签换成换行；
+   - 再删剩余标签，**然后**才还原 HTML 实体（顺序反了会让 `&lt;script&gt;` 变成真标签）；
+   - 删零宽字符（`\u200b`、`\ufeff`、软连字符）并做 NFC 归一化；
+   - 逐行合并多余空白、丢弃空行，段落之间统一用 `\n`。
 3. **派生字段**：
-   - `summary`：正文第一段，超过 200 字符截断；
-   - `word_count`：正文英文单词数（正则 `[A-Za-z][A-Za-z'-]*` 计数即可）；
-   - `stored_at`：入库时间，`YYYY-MM-DD HH:MM:SS`。
-4. **校验与容错**：`title` 为空或 `content` 为空的记录跳过并打印警告；
-   `date` 不是 `YYYY-MM-DD` 就存 `NULL`，不要中断整个流程。
-5. **路径不能写死成相对路径**：用
-   `Path(__file__).resolve().parent.parent / "data" / "scut_news.db"`，
-   否则在别的目录下运行会找不到文件。
+   - `summary`：正文第一段，超过 200 字符在词边界截断并加 `…`；
+   - `word_count`：正则 `[A-Za-z][A-Za-z'-]*` 计数；
+   - `stored_at`：入库时间 `YYYY-MM-DD HH:MM:SS`。
+4. **校验与容错**：`title` 或 `content` 为空的记录跳过并打印编号与原因；
+   `date` 不是合法 `YYYY-MM-DD` 存 `NULL`；重复 `url` 只保留一条；单条异常不影响整体。
+5. **路径**用 `Path(__file__).resolve().parent.parent / "data" / ...`，在任何工作目录下都能跑。
+6. **连接显式关闭**（`contextlib.closing`），避免 Windows 上文件句柄残留。
 
 #### 验收
 
 ```powershell
-python src/build_database.py      # 第一次：把 120 篇全部写入
-python src/build_database.py      # 第二次：条数不变（幂等）
+python src/build_database.py      # 第一次：50 → 119 条（新增 69、更新 50）
+python src/build_database.py      # 第二次：仍是 119 条（幂等）
 
 python -c "import sqlite3;c=sqlite3.connect('data/scut_news.db');print(c.execute('select count(*) from news').fetchone());print(c.execute('select substr(content,1,120) from news limit 1').fetchone())"
 ```
 
-输出里不应出现 `<p>`、`&amp;`、`&nbsp;` —— 出现说明清洗没做干净。
+实测数据质量：119 条 / 唯一 url 119 / 唯一 id 119 / 日期 2024-07-31 ~ 2026-11-30 /
+空摘要 0 / 空日期 0 / 含标签或实体 0 条 / 平均词数 187.7。
 
 ---
 
@@ -309,9 +301,9 @@ python src/crawler.py
 
 > 实现方：samxi666666（PR #2，提交 `fcd4436`，539 行）。本节保留作为**接口文档 + 复审标准**。
 >
-> 现状：`data/scut_news.db` 当前 **50 条**，所以引擎现在只索引到 50 篇；
-> **等 Task 2 重建数据库后**，重启网页即可索引到 120 篇，`stats()["articles"]` 会变成 120。
-> 实测性能：50 篇建索引 138 ms、单次查询约 2.4 ms；作者在 119 篇语料上测得建索引 577 ms、查询中位 9.1 ms。
+> 现状：数据库已由 Task 2 重建为 **119 条**，引擎索引 119 篇，
+> `/healthz` 返回 `{"articles":119,...}`。
+> 实测性能（本机）：50 篇时建索引 138 ms、查询约 2.4 ms；119 篇语料下作者测得建索引 577 ms、查询中位 9.1 ms。
 
 ### 实现要点（写报告可以直接用）
 
@@ -582,7 +574,7 @@ python run_web.py              # 启动网页，浏览器开 http://127.0.0.1:50
 python run_web.py 8000         # 换端口
 
 python src/crawler.py          # Task 1：抓数据（已抓满，会显示新增 0 篇）
-python src/build_database.py   # Task 2：实现后可用，重建数据库
+python src/build_database.py   # Task 2：重建数据库（news.json → scut_news.db，幂等）
 ```
 
 启动后应当看到：
@@ -590,22 +582,21 @@ python src/build_database.py   # Task 2：实现后可用，重建数据库
 ```
 ============================================================
   SCUT English News Search  -  IR Web Interface
-  corpus : 50 articles  (2026-06-18 ~ 2026-11-30)
+  corpus : 119 articles  (2024-07-31 ~ 2026-11-30)
   LSA    : enabled
   url    : http://127.0.0.1:5000
   stop   : Ctrl+C
 ============================================================
 ```
 
-> `corpus` 现在是 **50**，因为数据库还没重建；Task 2 完成后会变成 120。
+> `corpus` 是 **119**：`news.json` 有 120 篇，其中 1 篇正文为空被 Task 2 跳过。
 
-`run_web.py` 启动前会检查四个模块是否存在，缺哪个就打印对应的 README 章节。现在四个都在，
-只有 Task 2 还空着，但它是“非运行必需”（不影响网页启动）：
+`run_web.py` 启动前会检查四个模块是否存在，缺哪个就打印对应的 README 章节。现在四个全在：
 
 ```
   模块状态：
     [就绪] src/crawler.py             Task 1  网页采集  (非运行必需)
-    [缺失] src/build_database.py      Task 2  清洗入库  (非运行必需)
+    [就绪] src/build_database.py      Task 2  清洗入库  (非运行必需)
     [就绪] src/search.py              Task 3  索引检索  (运行必需)
     [就绪] src/web/app.py             Task 4  网页界面  (运行必需)
 ```
@@ -646,10 +637,11 @@ python src/build_database.py   # Task 2：实现后可用，重建数据库
 | `SSLV3_ALERT_HANDSHAKE_FAILURE` | 学校站点用老加密套件 **或**系统代理拦了 | 先试 `$env:NO_PROXY="www.scut.edu.cn"`；不行再查 HTTPAdapter 的 SECLEVEL（见 Task 1 末尾） |
 | `警告：正文为空` | 网页结构变了 | 用 `data/raw/<id>.html` 离线调试选择器 |
 | 日期为 `null` | 日期格式变了 | 补 `parse_date` 的匹配规则 |
-| 搜索结果为空 | 索引没建好或库是空的 | 访问 `/healthz` 看 `articles` 是否为 50 |
+| 搜索结果为空 | 索引没建好或库是空的 | 访问 `/healthz` 看 `articles` 是否为 119 |
 | 抓完新文章但搜不到 | 数据库还是旧的 50 条 | 重跑 Task 2 重建 `scut_news.db` 后再启动网页 |
 | `python run_web.py` 打印模块清单就退出 | 少了运行必需模块（`src/search.py` 或 `src/web/app.py`） | 看点名的那一行，按对应章节补齐 |
-| `ModuleNotFoundError: No module named 'src.build_database'` | Task 2 还没实现 | 见 3.4 入库契约；不影响网页启动 |
+| `ModuleNotFoundError: No module named 'src.build_database'` | 跑到别的目录/文件被误删 | `git checkout HEAD -- src/build_database.py`；它只影响重建库，不影响网页启动 |
+| 数据库 119 条，比 news.json 的 120 少一条 | `c640a58673` 正文为空，入库时按规则跳过 | 正常行为；抓取时该篇解析失败，可重新解析 `data/raw/c640a58673.html` |
 | `pytest` 报 `PermissionError [WinError 32]` | `with sqlite3.connect(...)` 不关闭连接，Windows 上临时文件删不掉 | 改 `contextlib.closing(...)`；或测试里用 `TemporaryDirectory(ignore_cleanup_errors=True)`。断言本身是过的 |
 | `prepare_search_data.py` 报 WinError 32 且 `data/` 多了 `.search-data-*.db` | 同上，重命名/publish 时句柄未释放 | 数据库其实已生成；删掉残留临时文件，或按上一条修复 |
 | 页面能开但界面样式不对 | 静态文件路径或缓存 | `Ctrl+F5` 强刷；确认 `templates/`、`static/` 与 `app.py` 同层 |
