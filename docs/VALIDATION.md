@@ -22,7 +22,8 @@ python -m unittest discover -v
 python -I -S -m unittest discover -v
 ```
 
-原始测试记录见 `validation/test_full.log` 和 `validation/test_stdlib.log`。
+> 说明：仓库中不再附带 `validation/` 下的原始日志与逐项 JSON（体积大且可重新生成）。
+> 自行运行上面的命令即可复现。
 
 ## 原网页接口联调
 
@@ -40,7 +41,7 @@ python -I -S -m unittest discover -v
 python tools/check_web_integration.py --expect-articles 119 --full-corpus
 ```
 
-如使用演示库，加 `--db data/search_demo.db`。完整逐项记录及被测源码哈希见 `validation/web_integration_results.json`。
+如使用演示库，加 `--db data/search_demo.db`。逐项记录可由该命令重新生成（`validation/` 已不再入库）。
 
 ## 语义算法数值复核
 
@@ -48,7 +49,7 @@ python tools/check_web_integration.py --expect-articles 119 --full-corpus
 
 ## 检索质量与性能
 
-`evaluation/RESULTS.md` 和 `evaluation/results.json` 保存了 24 条固定查询的分模式结果；其中 22 条有相关标签，2 条无答案。所有指标均按照记录级相关性判断，标签未经人类复核，不能外推为真实用户准确率。
+`evaluation/RESULTS.md` 保存了 24 条固定查询的分模式结果；其中 22 条有相关标签，2 条无答案。逐条返回明细由 `python evaluate_search.py` 重新生成 `evaluation/results.json`（该文件已不再入库）。所有指标均按照记录级相关性判断，标签未经人类复核，不能外推为真实用户准确率。
 
 最终本机一次评估中：119 篇索引构建约 **577 ms**，融合查询中位数约 **9.1 ms**、p95 约 **17.4 ms**，包含结果片段生成。首次模块和可选依赖导入另耗时约 **8.1 s**。这些是本机测量值，不是跨硬件承诺。
 

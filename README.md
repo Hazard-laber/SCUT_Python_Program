@@ -76,9 +76,8 @@ final_program/
 ├── tools/                     # 开发工具（PR #2）
 │   ├── prepare_search_data.py #   news.json → data/search_demo.db（不动 scut_news.db）
 │   └── check_web_integration.py # 对着 Flask app 跑 254 项集成检查
-├── evaluation/                # 评测产物（PR #2）：qrels.json、results.json、RESULTS.md
+├── evaluation/                # 评测（PR #2）：qrels.json（人工标注）、RESULTS.md（结论）
 ├── examples/                  # 后端用法示例（PR #2）
-├── validation/                # 测试与集成日志（PR #2）
 ├── docs/                      # 实现与验证说明（PR #2）
 │
 └── data/                      # 数据，只读不写逻辑

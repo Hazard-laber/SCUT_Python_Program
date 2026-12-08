@@ -33,4 +33,6 @@ Corpus SHA256: `e0f089d6b58c14dc5ff75d4e8b41ca0dfc3eb0ecf2945a93cded4742bc4766ce
 
 Qrels SHA256: `e8586eb6a65d976c866561eb6f4c7e53084b118f0d2eb8f07296be0c7cf9bf33`
 
-Full per-query returned IDs, titles, scores and relevance grades are in `results.json`. Review misses there rather than treating a single average as proof of semantic understanding.
+Full per-query returned IDs, titles, scores and relevance grades are in `results.json`
+(generated on demand by `python evaluate_search.py`; the file itself is git-ignored to keep the
+repository small). Review misses there rather than treating a single average as proof of semantic understanding.

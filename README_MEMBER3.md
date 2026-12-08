@@ -120,7 +120,7 @@ python evaluate_search.py
 python tools/check_web_integration.py --expect-articles 119 --full-corpus
 ```
 
-已执行的验收记录见 `docs/VALIDATION.md`。固定评估集包含 22 条有答案查询、2 条无答案查询，报告 Precision@5、Recall@5、MRR@5、nDCG@5、MAP@5 及耗时。结果见 `evaluation/RESULTS.md`，逐条排名和分级标签见 `evaluation/results.json`。
+已执行的验收记录见 `docs/VALIDATION.md`。固定评估集包含 22 条有答案查询、2 条无答案查询，报告 Precision@5、Recall@5、MRR@5、nDCG@5、MAP@5 及耗时。结果见 `evaluation/RESULTS.md`；逐条排名和分级标签由 `python evaluate_search.py` 重新生成 `evaluation/results.json`（该文件不入库）。
 
 相关性标签由独立 AI 子任务在查看搜索实现与排名前，依据新闻全文编写，尚未经人类双人复核。它是**初步、由语料启发的评估集**，不能当作盲测或真实用户准确率。全文标题回查验证的是数据覆盖率，也不能代替准确率。
 

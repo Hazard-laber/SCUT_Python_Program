@@ -30,4 +30,12 @@ data/scut_news.db-journal
 .coverage
 htmlcov/
 
+# 评测/验证的生成物（可用 evaluate_search.py、check_web_integration.py 重新生成）
+evaluation/results.json
+validation/
+
+# PR #2 工具产生的临时库（prepare_search_data.py）
+data/search_demo.db
+data/.search-data-*.db
+
 # 注意：data/ 下的语料到数据库是作业的一部分，必须提交，不要忽略
