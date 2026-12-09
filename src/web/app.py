@@ -29,12 +29,14 @@ import math
 import re
 import sqlite3
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from flask import Flask, abort, jsonify, render_template, request, url_for
 from markupsafe import Markup, escape
 
+from src.news_categories import classify_news
 from src.search import DATABASE_FILE, get_engine
 
 # ============================================================
@@ -196,6 +198,26 @@ def fetch_article(article_id: str) -> Optional[sqlite3.Row]:
         conn.close()
 
 
+def categories_for_articles(article_ids: list[str]) -> dict[str, str]:
+    if not article_ids:
+        return {}
+
+    placeholders = ", ".join("?" for _ in article_ids)
+    conn = sqlite3.connect(str(DATABASE_FILE))
+    try:
+        rows = conn.execute(
+            "SELECT article_id, title, content FROM news "
+            f"WHERE article_id IN ({placeholders})",
+            article_ids,
+        )
+        return {
+            article_id: classify_news(title, content)
+            for article_id, title, content in rows
+        }
+    finally:
+        conn.close()
+
+
 def monthly_counts() -> List[Dict[str, Any]]:
     """按月统计发文量，给 /stats 页画柱状图。"""
     conn = sqlite3.connect(str(DATABASE_FILE))
@@ -208,6 +230,16 @@ def monthly_counts() -> List[Dict[str, Any]]:
     finally:
         conn.close()
     return [{"month": r[0], "count": r[1]} for r in rows]
+
+
+def news_category_counts() -> Counter[str]:
+    """Classify the complete corpus and count articles per category."""
+    conn = sqlite3.connect(str(DATABASE_FILE))
+    try:
+        articles = conn.execute("SELECT title, content FROM news")
+        return Counter(classify_news(title, content) for title, content in articles)
+    finally:
+        conn.close()
 
 
 def _search_context() -> Dict[str, Any]:
@@ -266,7 +298,8 @@ def index():
 def search_page():
     """结果页：所有参数都走 query string，刷新/分享链接结果一致。"""
     ctx = _search_context()
-    return render_template("results.html", active="search", **ctx)
+    categories = categories_for_articles([item["article_id"] for item in ctx["items"]])
+    return render_template("results.html", active="search", categories=categories, **ctx)
 
 
 @app.route("/api/search")
@@ -316,6 +349,7 @@ def article_page(article_id: str):
         "detail.html",
         active="search",
         row=row,
+        category=classify_news(row["title"], row["content"]),
         paragraphs=paragraphs,
         back_url=back_url,
         q=back_args.get("q", ""),
@@ -331,11 +365,14 @@ def stats_page():
     for m in months:
         m["width"] = round(m["count"] / peak * 100, 1)
 
+    category_counts = news_category_counts()
     return render_template(
         "stats.html",
         active="stats",
         stats=get_engine().stats(),
         months=months,
+        categories=category_counts.most_common(),
+        category_total=sum(category_counts.values()),
         modes=MODE_LABELS,
         per_page=PER_PAGE,
     )

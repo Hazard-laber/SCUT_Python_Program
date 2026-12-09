@@ -67,6 +67,8 @@
       <p class="result-snippet">{{ item.snippet_html }}</p>
 
       <div class="result-meta">
+        {% set category = categories.get(item.article_id) %}
+        {% if category %}<span class="chip">{{ category }}</span>{% endif %}
         <span class="meta-date">{{ item.date or '日期未知' }}</span>
         <span class="dot">·</span>
         <span class="meta-scores" title="混合得分 / 单路得分">

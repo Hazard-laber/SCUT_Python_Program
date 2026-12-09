@@ -10,6 +10,7 @@
   <h1 class="article-title">{{ row['title'] }}</h1>
 
   <div class="article-meta">
+    <span class="chip">{{ category }}</span>
     <span>{{ row['date'] or '日期未知' }}</span>
     <span class="dot">·</span>
     <span>{{ row['word_count'] or 0 }} words</span>
