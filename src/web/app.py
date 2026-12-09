@@ -29,12 +29,14 @@ import math
 import re
 import sqlite3
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from flask import Flask, abort, jsonify, render_template, request, url_for
 from markupsafe import Markup, escape
 
+from src.news_categories import classify_news
 from src.search import DATABASE_FILE, get_engine
 
 # ============================================================
@@ -196,6 +198,26 @@ def fetch_article(article_id: str) -> Optional[sqlite3.Row]:
         conn.close()
 
 
+def categories_for_articles(article_ids: list[str]) -> dict[str, str]:
+    if not article_ids:
+        return {}
+
+    placeholders = ", ".join("?" for _ in article_ids)
+    conn = sqlite3.connect(str(DATABASE_FILE))
+    try:
+        rows = conn.execute(
+            "SELECT article_id, title, content FROM news "
+            f"WHERE article_id IN ({placeholders})",
+            article_ids,
+        )
+        return {
+            article_id: classify_news(title, content)
+            for article_id, title, content in rows
+        }
+    finally:
+        conn.close()
+
+
 def monthly_counts() -> List[Dict[str, Any]]:
     """按月统计发文量，给 /stats 页画柱状图。"""
     conn = sqlite3.connect(str(DATABASE_FILE))
@@ -208,6 +230,16 @@ def monthly_counts() -> List[Dict[str, Any]]:
     finally:
         conn.close()
     return [{"month": r[0], "count": r[1]} for r in rows]
+
+
+def news_category_counts() -> Counter[str]:
+    """Classify the complete corpus and count articles per category."""
+    conn = sqlite3.connect(str(DATABASE_FILE))
+    try:
+        articles = conn.execute("SELECT title, content FROM news")
+        return Counter(classify_news(title, content) for title, content in articles)
+    finally:
+        conn.close()
 
 
 def _search_context() -> Dict[str, Any]:
@@ -223,6 +255,7 @@ def _search_context() -> Dict[str, Any]:
 
     rows = run_search(query, mode=mode, sort=sort, date_from=date_from, date_to=date_to)
     chunk, total, page, pages = paginate(rows, page)
+    categories = categories_for_articles([row["article_id"] for row in chunk])
 
     for row in chunk:
         row["snippet_html"] = highlight(row.get("snippet", ""), row.get("highlights", []))
@@ -236,6 +269,7 @@ def _search_context() -> Dict[str, Any]:
         "date_from": date_from or "",
         "date_to": date_to or "",
         "items": chunk,
+        "categories": categories,
         "total": total,
         "page": page,
         "pages": pages,
@@ -265,20 +299,21 @@ def index():
 @app.route("/search")
 def search_page():
     """结果页：所有参数都走 query string，刷新/分享链接结果一致。"""
-    ctx = _search_context()
-    return render_template("results.html", active="search", **ctx)
+    return render_template("results.html", active="search", **_search_context())
 
 
 @app.route("/api/search")
 def api_search():
     """JSON 接口：给前端异步调用，也方便写测试和贴进报告附录。"""
     ctx = _search_context()
+    categories = ctx["categories"]
     items = []
     for row in ctx["items"]:
         items.append({
             "rank": row.get("rank"),
             "article_id": row.get("article_id"),
             "title": row.get("title"),
+            "category": categories.get(row["article_id"]),
             "date": row.get("date"),
             "url": row.get("url"),
             "summary": row.get("summary"),
@@ -316,6 +351,7 @@ def article_page(article_id: str):
         "detail.html",
         active="search",
         row=row,
+        category=classify_news(row["title"], row["content"]),
         paragraphs=paragraphs,
         back_url=back_url,
         q=back_args.get("q", ""),
@@ -331,11 +367,14 @@ def stats_page():
     for m in months:
         m["width"] = round(m["count"] / peak * 100, 1)
 
+    category_counts = news_category_counts()
     return render_template(
         "stats.html",
         active="stats",
         stats=get_engine().stats(),
         months=months,
+        categories=category_counts.most_common(),
+        category_total=sum(category_counts.values()),
         modes=MODE_LABELS,
         per_page=PER_PAGE,
     )

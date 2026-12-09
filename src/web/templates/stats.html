@@ -7,7 +7,7 @@
 <section class="cards">
   <div class="card">
     <div class="card-value">{{ stats.articles }}</div>
-    <div class="card-label">文章总数</div>
+    <div class="card-label">已入库文章</div>
   </div>
   <div class="card">
     <div class="card-value small">{{ stats.date_min }}</div>
@@ -39,6 +39,26 @@
   </div>
   {% else %}
     <p class="muted">数据库里还没有带日期的文章。</p>
+  {% endif %}
+</section>
+
+<section class="panel" aria-labelledby="category-distribution-heading">
+  <h2 id="category-distribution-heading">新闻类别分布</h2>
+  {% if category_total %}
+    <p class="muted">已入库 {{ category_total }} 篇，条形长度表示各类别占已入库文章的比例。</p>
+    <div class="bars">
+      {% for category, count in categories %}
+        <div class="bar-row">
+          <span class="bar-label">{{ category }}</span>
+          <span class="bar-track" aria-hidden="true">
+            <span class="bar-fill" style="width: {{ (100 * count / category_total) | round(1) }}%"></span>
+          </span>
+          <span class="bar-count">{{ count }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">数据库暂时没有可统计的新闻。</p>
   {% endif %}
 </section>
 
