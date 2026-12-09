@@ -255,6 +255,7 @@ def _search_context() -> Dict[str, Any]:
 
     rows = run_search(query, mode=mode, sort=sort, date_from=date_from, date_to=date_to)
     chunk, total, page, pages = paginate(rows, page)
+    categories = categories_for_articles([row["article_id"] for row in chunk])
 
     for row in chunk:
         row["snippet_html"] = highlight(row.get("snippet", ""), row.get("highlights", []))
@@ -268,6 +269,7 @@ def _search_context() -> Dict[str, Any]:
         "date_from": date_from or "",
         "date_to": date_to or "",
         "items": chunk,
+        "categories": categories,
         "total": total,
         "page": page,
         "pages": pages,
@@ -297,21 +299,21 @@ def index():
 @app.route("/search")
 def search_page():
     """结果页：所有参数都走 query string，刷新/分享链接结果一致。"""
-    ctx = _search_context()
-    categories = categories_for_articles([item["article_id"] for item in ctx["items"]])
-    return render_template("results.html", active="search", categories=categories, **ctx)
+    return render_template("results.html", active="search", **_search_context())
 
 
 @app.route("/api/search")
 def api_search():
     """JSON 接口：给前端异步调用，也方便写测试和贴进报告附录。"""
     ctx = _search_context()
+    categories = ctx["categories"]
     items = []
     for row in ctx["items"]:
         items.append({
             "rank": row.get("rank"),
             "article_id": row.get("article_id"),
             "title": row.get("title"),
+            "category": categories.get(row["article_id"]),
             "date": row.get("date"),
             "url": row.get("url"),
             "summary": row.get("summary"),
