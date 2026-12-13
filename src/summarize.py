@@ -472,6 +472,30 @@ def _clip_to_words(text: str, limit: int) -> str:
     return f"{cut}…"
 
 
+# The crawler keeps typographic characters from the source HTML. A few of them
+# (notably U+2011, the non-breaking hyphen in "high‑energy") have no glyph in
+# the default Windows font stack, so the browser paints a tofu box instead of a
+# dash. Map them to plain ASCII here, at the very last step, so the stored
+# article text stays untouched.
+_GLYPH_FIXES = (
+    ("\u2011", "-"),   # non-breaking hyphen  high‑energy -> high-energy
+    ("\u2010", "-"),   # hyphen
+    ("\u2009", " "),   # thin space
+    ("\u202f", " "),   # narrow no-break space
+    ("\u00a0", " "),   # no-break space
+    ("\u200b", ""),    # zero-width space
+    ("\ufeff", ""),    # byte order mark that leaked into the text
+)
+
+
+def _normalize_glyphs(text: str) -> str:
+    """Replace characters that render as boxes in common browser fonts."""
+    for bad, good in _GLYPH_FIXES:
+        if bad in text:
+            text = text.replace(bad, good)
+    return text
+
+
 def _render(sentences: Sequence[str], chosen: Sequence[int]) -> str:
     """Join chosen sentence indices in reading order into one paragraph."""
     parts: List[str] = []
@@ -480,7 +504,7 @@ def _render(sentences: Sequence[str], chosen: Sequence[int]) -> str:
         if not SENTENCE_END_RE.search(sentence):
             sentence = f"{sentence}."
         parts.append(sentence)
-    return " ".join(parts)
+    return _normalize_glyphs(" ".join(parts))
 
 
 def summarize_text(
@@ -510,7 +534,7 @@ def summarize_text(
         single = sentences[0]
         if not SENTENCE_END_RE.search(single):
             single = f"{single}."
-        return _clip_to_words(single, ABSOLUTE_MAX_CHARS)
+        return _normalize_glyphs(_clip_to_words(single, ABSOLUTE_MAX_CHARS))
 
     weights = sentence_weights(sentences, title=title)
     chosen = _pick_sentences(sentences, weights, max_sentences, max_chars)
@@ -524,7 +548,7 @@ def summarize_text(
         summary = _render(sentences, chosen)
     if len(summary) > ABSOLUTE_MAX_CHARS:
         summary = _clip_to_words(summary, ABSOLUTE_MAX_CHARS)
-    return summary
+    return _normalize_glyphs(summary)
 
 
 def summarize_article(title: Optional[str], content: Optional[str]) -> str:

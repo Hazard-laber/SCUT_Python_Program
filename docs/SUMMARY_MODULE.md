@@ -12,7 +12,7 @@
 
 - `src/summarize.py`：纯标准库的英文抽取式摘要，TextRank + 新闻写作规则，无新增依赖、不联网、不需要 key。
 - 网页接入：结果页每条结果显示自动摘要，详情页显示完整摘要卡片，新增 `GET /api/summary/<article_id>` 单篇摘要接口，`/api/search` 的每条结果多一个 `auto_summary` 字段。
-- `tests/test_summarize.py`：19 个用例，覆盖切句、打分、长度契约、图注排除、缓存与真实语料抽查。
+- `tests/test_summarize.py`：20 个用例，覆盖切句、打分、长度契约、图注排除、字符规范化、缓存与真实语料抽查。
 - 全库 119 篇实测统计（见第 4 节）。
 
 **没做 / 已知短板**
@@ -33,7 +33,7 @@
 | `tests/test_summarize.py` | **新增** | 单元测试 |
 | `docs/SUMMARY_MODULE.md` | **新增** | 本文 |
 | `src/web/app.py` | 修改（公共文件） | 4 处：import、`summaries_for_articles()`、`_search_context()` 增加 `summaries`、`/article/<id>` 增加摘要上下文、`/api/search` 每条结果加 `auto_summary`、新增 `/api/summary/<article_id>` |
-| `src/web/templates/results.html` | 修改（公共文件） | 结果卡片加一段"摘要"（2 行截断） |
+| `src/web/templates/results.html` | 修改（公共文件） | 结果卡片加一段"摘要"（完整显示，不做行数截断） |
 | `src/web/templates/detail.html` | 修改（公共文件） | 正文前加摘要卡片 |
 | `src/web/static/css/style.css` | 修改（公共文件） | 末尾追加 `.summary-tag / .result-autosummary / .summary-card / .summary-head / .summary-note / .summary-text` 6 条规则，未改动原有样式 |
 | `src/__init__.py` | 修改 | 模块清单加两行说明 |
@@ -59,7 +59,7 @@ summary_for("c640a61055")                 # 按 article_id 取，自动查库 + 
 
 | 位置 | 变化 |
 |---|---|
-| `GET /search?q=...` | 每条结果多一行 `摘要 …`（CSS 两行截断，完整版在详情页） |
+| `GET /search?q=...` | 每条结果多一行 `摘要 …`，完整显示不做行数截断；卡片高度随摘要长度自适应，详情页另有独立摘要卡片 |
 | `GET /article/<id>` | 正文上方多一张摘要卡片，标注"抽取式 TextRank · N 字符 · M 句" |
 | `GET /api/search?q=...` | `results[]` 每项多一个 `auto_summary`（字符串，可能为空串） |
 | `GET /api/summary/<id>` | **新增**，返回见下 |
@@ -112,6 +112,10 @@ python src/summarize.py --text "SCUT won the championship in Tianjin. The team t
 
 **长度策略**：字数和句数是"软区间"而非硬截断——宁可长 30 个字符，也不把句子切成半句。全库实测 213–463 字符、平均 295，没有一篇以省略号结尾。
 
+**字符规范化**：原文里 `high‑energy` 用的是 U+2011（非断行连字符），Windows 默认字体栈没有这个字形，页面会画成方块 `high□energy`。摘要输出前由 `_normalize_glyphs()` 把 U+2011/U+2010 换成 `-`、U+00A0/U+2009 换成普通空格、去掉 U+200B/`\ufeff` 这类零宽字符。只作用于摘要文本，数据库里的原文不动。
+
+**样式**：结果卡片摘要完整显示（不加 `line-clamp`），高度随文字自适应，一篇最长约 7 行；详情页另有独立摘要卡片。
+
 ---
 
 ## 4. 实际测了什么
@@ -120,7 +124,7 @@ python src/summarize.py --text "SCUT won the championship in Tianjin. The team t
 
 | 测试 | 命令 | 结果 |
 |---|---|---|
-| 单元测试 | `python -m unittest tests.test_summarize -v` | **19 项全过**（含真实语料 25 篇长度契约检查） |
+| 单元测试 | `python -m unittest tests.test_summarize -v` | **20 项全过**（含真实语料 25 篇长度契约检查） |
 | 全库摘要 | `python src/summarize.py --all` | 119/119 生成；平均 295、最短 213、最长 463 字符；平均 1.8 句；与原摘要完全相同 **0 篇**；词重合度 0.611；以省略号结尾 0 篇 |
 | 集成检查 | `python tools/check_web_integration.py --expect-articles 119 --full-corpus` | **passed: true / 254 项通过**（原有契约未被破坏） |
 | 结果页 | `GET /search?q=clean energy` | 200，10 条结果各带摘要；首次 148 ms（含建索引+算 10 条摘要），第二次 7 ms |

@@ -274,11 +274,10 @@ button:hover { background: #0a4f8a; }
   border-radius: 4px; padding: 0 6px;
 }
 
-/* 结果卡片：保留完整摘要，靠 CSS 截断控制高度，详情页给全文 */
+/* 结果卡片：完整显示摘要，不做行数截断；高度随文字自适应 */
 .result-autosummary {
   margin: 0 0 8px; color: var(--ink-soft); font-size: 13.5px; line-height: 1.6;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .result-autosummary .summary-tag { margin-right: 6px; vertical-align: 1px; }
 

@@ -104,6 +104,17 @@ class SummaryOutputTests(unittest.TestCase):
         self.assertEqual(summarize_text(None), "")
         self.assertEqual(summarize_text("Short note"), "Short note.")
 
+    def test_typographic_glyphs_that_render_as_boxes_are_normalized(self):
+        # U+2011 (non-breaking hyphen) has no glyph in the default Windows
+        # font stack, so the page would show "high□energy".
+        single = "The centre built a high\u2011energy ball mill for powder preparation."
+        self.assertNotIn("\u2011", summarize_text(single))
+        self.assertIn("high-energy", summarize_text(single))
+
+        multi = ("The centre built a high\u2011energy ball mill in April 2026. "
+                 "It will be used for powder preparation and surface treatment.")
+        self.assertNotIn("\u2011", summarize_text(multi))
+
     def test_no_sentence_is_cut_mid_word(self):
         long_sentence = "The research team " + ("worked on advanced materials and devices " * 20) + "in 2026."
         summary = summarize_text(long_sentence)
