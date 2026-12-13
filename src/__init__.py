@@ -7,6 +7,8 @@
     build_database.py   Task 2 文本清洗与入库       【已完成】
     search.py           Task 3 索引与检索           【已完成】
     web/                Task 4 用户交互             【已完成，界面仍可打磨】
+    news_categories.py  拓展：新闻分类
+    summarize.py        拓展：自动摘要（抽取式 TextRank）
     check_env.py        环境自检（依赖 crawler.py）
 
 数据契约在 data/ 下：news.json（120 篇）、raw/<id>.html、scut_news.db（119 条）。

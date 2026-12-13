@@ -38,6 +38,7 @@ from markupsafe import Markup, escape
 
 from src.news_categories import classify_news
 from src.search import DATABASE_FILE, get_engine
+from src.summarize import get_summary_cache, split_sentences
 
 # ============================================================
 # 一、配置
@@ -218,6 +219,17 @@ def categories_for_articles(article_ids: list[str]) -> dict[str, str]:
         conn.close()
 
 
+def summaries_for_articles(article_ids: List[str]) -> Dict[str, str]:
+    """自动摘要：结果卡片用。走进程内缓存，同一篇只算一次。
+
+    计算成本集中在第一次访问（单篇约 5~20 ms），之后直接命中缓存；
+    绝不在每次请求里重新对整库做 TextRank。
+    """
+    if not article_ids:
+        return {}
+    return get_summary_cache().many(article_ids)
+
+
 def monthly_counts() -> List[Dict[str, Any]]:
     """按月统计发文量，给 /stats 页画柱状图。"""
     conn = sqlite3.connect(str(DATABASE_FILE))
@@ -260,6 +272,8 @@ def _search_context() -> Dict[str, Any]:
     for row in chunk:
         row["snippet_html"] = highlight(row.get("snippet", ""), row.get("highlights", []))
 
+    summaries = summaries_for_articles([row["article_id"] for row in chunk])
+
     elapsed_ms = round((time.perf_counter() - started) * 1000, 1)
 
     return {
@@ -270,6 +284,7 @@ def _search_context() -> Dict[str, Any]:
         "date_to": date_to or "",
         "items": chunk,
         "categories": categories,
+        "summaries": summaries,
         "total": total,
         "page": page,
         "pages": pages,
@@ -307,6 +322,7 @@ def api_search():
     """JSON 接口：给前端异步调用，也方便写测试和贴进报告附录。"""
     ctx = _search_context()
     categories = ctx["categories"]
+    summaries = ctx["summaries"]
     items = []
     for row in ctx["items"]:
         items.append({
@@ -314,6 +330,7 @@ def api_search():
             "article_id": row.get("article_id"),
             "title": row.get("title"),
             "category": categories.get(row["article_id"]),
+            "auto_summary": summaries.get(row["article_id"], ""),
             "date": row.get("date"),
             "url": row.get("url"),
             "summary": row.get("summary"),
@@ -344,6 +361,9 @@ def article_page(article_id: str):
         abort(404)
 
     paragraphs = [p.strip() for p in (row["content"] or "").split("\n") if p.strip()]
+    summary = get_summary_cache().get(
+        row["article_id"], content=row["content"], title=row["title"]
+    )
     back_args = {k: v for k, v in request.args.items() if v}
     back_url = url_for("search_page", **back_args) if back_args else url_for("search_page")
 
@@ -352,10 +372,35 @@ def article_page(article_id: str):
         active="search",
         row=row,
         category=classify_news(row["title"], row["content"]),
+        auto_summary=summary,
+        summary_sentences=len(split_sentences(summary)),
         paragraphs=paragraphs,
         back_url=back_url,
         q=back_args.get("q", ""),
         mode=back_args.get("mode") if back_args.get("mode") in ALL_MODES else None,
+    )
+
+
+@app.route("/api/summary/<article_id>")
+def api_summary(article_id: str):
+    """单篇自动摘要的 JSON 接口（News Summarization 拓展功能）。
+
+    未知 article_id 返回 404，与 /article/<id> 保持一致，方便前端统一处理。
+    """
+    row = fetch_article(article_id)
+    if row is None:
+        return jsonify(error="article not found", article_id=article_id), 404
+
+    summary = get_summary_cache().get(
+        row["article_id"], content=row["content"], title=row["title"]
+    )
+    return jsonify(
+        article_id=row["article_id"],
+        title=row["title"],
+        summary=summary,
+        chars=len(summary),
+        sentences=len(split_sentences(summary)),
+        method="extractive TextRank",
     )
 
 
