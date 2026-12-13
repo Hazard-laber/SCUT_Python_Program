@@ -20,6 +20,16 @@
     <a href="{{ row['url'] }}" target="_blank" rel="noopener">查看原文 ↗</a>
   </div>
 
+  {% if auto_summary %}
+  <section class="summary-card" aria-label="自动摘要">
+    <div class="summary-head">
+      <span class="summary-tag">自动摘要</span>
+      <span class="summary-note">抽取式 TextRank · {{ auto_summary|length }} 字符 · {{ summary_sentences }} 句</span>
+    </div>
+    <p class="summary-text">{{ auto_summary }}</p>
+  </section>
+  {% endif %}
+
   <div class="article-content">
     {% for paragraph in paragraphs %}
       <p>{{ paragraph }}</p>

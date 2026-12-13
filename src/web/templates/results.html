@@ -66,6 +66,13 @@
 
       <p class="result-snippet">{{ item.snippet_html }}</p>
 
+      {% set auto = summaries.get(item.article_id) %}
+      {% if auto %}
+      <p class="result-autosummary" title="自动摘要（抽取式 TextRank）">
+        <span class="summary-tag">摘要</span>{{ auto }}
+      </p>
+      {% endif %}
+
       <div class="result-meta">
         {% set category = categories.get(item.article_id) %}
         {% if category %}<span class="chip">{{ category }}</span>{% endif %}
