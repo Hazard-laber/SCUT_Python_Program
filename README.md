@@ -96,6 +96,8 @@ final_program/
   "date": "2026-11-30",
   "content": "On November 28, the national finals of the 31st China Daily ...",
   "summary": "On November 28, the national finals of the 31st China Daily ...",
+  "images": ["https://www.scut.edu.cn/_upload/article/images/1c/1c/50e60d3f427a9394945005c6ec53/2338e2c0-54ab-4355-9f9c-5eb7309a3499.png"],
+  "image": "https://www.scut.edu.cn/_upload/article/images/1c/1c/50e60d3f427a9394945005c6ec53/2338e2c0-54ab-4355-9f9c-5eb7309a3499.png",
   "crawled_at": "2026-12-07 15:20:41"
 }
 ```
@@ -108,6 +110,8 @@ final_program/
 | `date` | string \| null | `YYYY-MM-DD`；解析不出时为 `null` |
 | `content` | string | 正文，段落之间用 `\n` 分隔 |
 | `summary` | string | 摘要，取正文第一段，最多 200 字符 |
+| `images` | string[] | 正文配图的绝对 URL 列表（按出现顺序去重；无图为 `[]`） |
+| `image` | string \| null | 首图 URL，便于前端直接展示；无图为 `null` |
 | `crawled_at` | string | 抓取时间，`YYYY-MM-DD HH:MM:SS` |
 
 **写入规则**（`crawler.py` 必须遵守）：
@@ -134,6 +138,8 @@ CREATE TABLE IF NOT EXISTS news (
     url         TEXT NOT NULL UNIQUE,
     content     TEXT NOT NULL,
     summary     TEXT,
+    images      TEXT,
+    image       TEXT,
     word_count  INTEGER,
     crawled_at  TEXT,
     stored_at   TEXT
@@ -148,6 +154,8 @@ CREATE INDEX IF NOT EXISTS idx_news_title ON news(title);
 | `article_id` | 对应 news.json 里的 `id`，与网页路由 `/article/<article_id>` 一致 |
 | `date` | `YYYY-MM-DD`，可能为 `NULL` |
 | `content` | 已清洗：去标签、还原实体、去零宽字符、段落用 `\n` 分隔 |
+| `images` | 正文图片 URL 列表（JSON 字符串，如 `["https://..."]`） |
+| `image` | 首图 URL，便于前端直接展示；无图为 `NULL` |
 | `word_count` | 正文英文词数 |
 | `stored_at` | 入库时间 |
 
@@ -223,8 +231,9 @@ python -c "import sqlite3;c=sqlite3.connect('data/scut_news.db');print(c.execute
 ### 运行方式
 
 ```powershell
-python src/crawler.py        # 抓取所有未采集的新闻（已抓满时新增 0 篇）
-python src/crawler.py 3      # 调试用：本次最多抓 3 篇（是“本次上限”，不是目标总数）
+python src/crawler.py              # 抓取所有未采集的新闻（已抓满时新增 0 篇）
+python src/crawler.py 3            # 调试用：本次最多抓 3 篇（是“本次上限”，不是目标总数）
+python src/crawler.py --backfill   # 不联网，用 data/raw 给已有文章补齐 images / image
 ```
 
 ### 输入 / 输出
@@ -235,6 +244,10 @@ python src/crawler.py 3      # 调试用：本次最多抓 3 篇（是“本次�
 | 输出 1 | `data/news.json`（格式与写入规则见 3.1） |
 | 输出 2 | `data/raw/<id>.html` |
 | 标准输出 | 进度日志，以及结束时的汇总：`列表 M 页 / 站点 N 篇 / 本次新增 K 篇 / 当前总计 T 篇` |
+
+> 配图：从正文容器 `div.wp_articlecontent` 提取 `<img>` 的 `src`（兼容 `data-src` / `original-src`），
+> 转成绝对 URL 去重后写入 `images`，并取第一张作为 `image`；无图时为 `[]` / `null`。
+> 已有 120 篇可从 `data/raw/` 离线补齐（`--backfill`），实测 113 篇有图，共 120 个图片引用。
 
 ### 必须做到的行为（验收点）
 

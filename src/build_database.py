@@ -71,6 +71,8 @@ CREATE TABLE IF NOT EXISTS news (
     url         TEXT NOT NULL UNIQUE,
     content     TEXT NOT NULL,
     summary     TEXT,
+    images      TEXT,
+    image       TEXT,
     word_count  INTEGER,
     crawled_at  TEXT,
     stored_at   TEXT
@@ -86,15 +88,17 @@ CREATE_INDEX_SQL = [
 # 前者是原地更新（id 不变），后者是删除+插入（id 会涨），前者更适合"反复运行"。
 UPSERT_SQL = """
 INSERT INTO news
-    (article_id, title, date, url, content, summary, word_count, crawled_at, stored_at)
+    (article_id, title, date, url, content, summary, images, image, word_count, crawled_at, stored_at)
 VALUES
-    (:article_id, :title, :date, :url, :content, :summary, :word_count, :crawled_at, :stored_at)
+    (:article_id, :title, :date, :url, :content, :summary, :images, :image, :word_count, :crawled_at, :stored_at)
 ON CONFLICT(url) DO UPDATE SET
     article_id = excluded.article_id,
     title      = excluded.title,
     date       = excluded.date,
     content    = excluded.content,
     summary    = excluded.summary,
+    images     = excluded.images,
+    image      = excluded.image,
     word_count = excluded.word_count,
     crawled_at = excluded.crawled_at,
     stored_at  = excluded.stored_at;
@@ -197,6 +201,15 @@ def build_record(record: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], str]
     if not content:
         return None, "正文为空"
 
+    raw_images = record.get("images") or []
+    images: List[str] = []
+    if isinstance(raw_images, list):
+        for item in raw_images:
+            value = str(item).strip()
+            if value and value not in images:
+                images.append(value)
+    image = (record.get("image") or "").strip() or (images[0] if images else None)
+
     row = {
         "article_id": article_id,
         "title": title,
@@ -204,6 +217,8 @@ def build_record(record: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], str]
         "url": url,
         "content": content,
         "summary": make_summary(content),
+        "images": json.dumps(images, ensure_ascii=False),
+        "image": image,
         "word_count": count_words(content),
         "crawled_at": (record.get("crawled_at") or "").strip() or None,
         "stored_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -220,6 +235,11 @@ def open_database(path: Path) -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(path))
     conn.execute(CREATE_TABLE_SQL)
+    # 旧库没有配图列时自动补列（不影响已有数据与检索）
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(news)")}
+    for column in ("images", "image"):
+        if column not in columns:
+            conn.execute(f"ALTER TABLE news ADD COLUMN {column} TEXT")
     for statement in CREATE_INDEX_SQL:
         conn.execute(statement)
     conn.commit()

@@ -10,11 +10,14 @@ Task 1：SCUT 英文新闻采集（src/crawler.py）
   * 按 article_id 去重（同一篇在列表里会出现“标题 + 缩略图”两个链接）；
   * 只下载没采过的：先看 news.json 的 url，再看 data/raw/<id>.html；
   * 与已有 news.json 合并、按 url 去重、按 date 倒序、indent=2 写回；
-  * 串行请求，间隔 1~2 秒；单篇失败跳过；Ctrl+C 时先保存已抓部分。
+  * 串行请求，间隔 1~2 秒；单篇失败跳过；Ctrl+C 时先保存已抓部分；
+  * 从正文容器 div.wp_articlecontent 提取文章配图，写入 images（列表）
+    和 image（首图，便于前端直接展示）；已有文章可从 data/raw 离线补齐。
 
 用法：
-    python src/crawler.py        # 抓取所有尚未采集的新闻（首次约 70 篇）
-    python src/crawler.py 3      # 调试：本次最多抓 3 篇新文章
+    python src/crawler.py              # 抓取所有尚未采集的新闻（首次约 70 篇）
+    python src/crawler.py 3            # 调试：本次最多抓 3 篇新文章
+    python src/crawler.py --backfill   # 不联网，给已有文章补齐 images/image
 
 输出：
     data/news.json
@@ -248,36 +251,61 @@ def tidy(text: str) -> str:
     return text.strip()
 
 
-def extract_content(soup: BeautifulSoup) -> str:
+def find_content_node(soup: BeautifulSoup):
+    """定位正文容器：优先 div.wp_articlecontent，否则找段落最多的 div。"""
     for bad in soup(["script", "style", "noscript", "iframe", "form"]):
         bad.decompose()
 
     node = soup.select_one("div.wp_articlecontent")
-    if node is None:
-        # 兜底：段落文字最多的 div
-        best, best_len = None, 0
-        for div in soup.find_all("div"):
-            length = sum(len(p.get_text(strip=True)) for p in div.find_all("p", recursive=False))
-            if length > best_len:
-                best, best_len = div, length
-        node = best if best_len > 150 else None
-    if node is None:
-        return ""
+    if node is not None:
+        return node
 
+    best, best_len = None, 0
+    for div in soup.find_all("div"):
+        length = sum(len(p.get_text(strip=True)) for p in div.find_all("p", recursive=False))
+        if length > best_len:
+            best, best_len = div, length
+    return best if best_len > 150 else None
+
+
+def text_from_node(node) -> str:
+    """把正文容器里的段落拼成纯文本，段落之间用换行分隔。"""
     paragraphs = [p.get_text(" ", strip=True) for p in node.find_all("p")]
     paragraphs = [p for p in paragraphs if p]
     text = "\n".join(paragraphs) if paragraphs else node.get_text("\n", strip=True)
     return tidy(text)
 
 
+def images_from_node(node, page_url: str) -> list[str]:
+    """提取正文容器里的图片，转成绝对 URL 并去重。"""
+    images: list[str] = []
+    for img in node.find_all("img"):
+        src = (img.get("src") or img.get("data-src") or img.get("original-src") or "").strip()
+        if not src or src.startswith("data:"):
+            continue
+        absolute = urljoin(page_url, src)
+        if absolute not in images:
+            images.append(absolute)
+    return images
+
+
+def extract_content(soup: BeautifulSoup) -> str:
+    node = find_content_node(soup)
+    if node is None:
+        return ""
+    return text_from_node(node)
+
+
 def parse_article(html: str, url: str, title_from_list: str,
                   meta_text: str, summary_from_list: str = "") -> dict:
-    """解析文章页，返回数据契约里的字段（不包含额外字段）。"""
+    """解析文章页，返回数据契约里的字段，含 images 与 image（首图）。"""
     soup = BeautifulSoup(html, "html.parser")
 
     title = find_title(soup, title_from_list)
     date = find_date(soup, meta_text)
-    content = extract_content(soup)
+    node = find_content_node(soup)
+    content = text_from_node(node) if node is not None else ""
+    images = images_from_node(node, url) if node is not None else []
 
     summary = content.split("\n")[0][:200] if content else (summary_from_list or "")[:200]
     if not content:
@@ -290,8 +318,31 @@ def parse_article(html: str, url: str, title_from_list: str,
         "date": date,
         "content": content,
         "summary": summary,
+        "images": images,
+        "image": images[0] if images else None,
         "crawled_at": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
+
+
+def backfill_images(records: list[dict]) -> int:
+    """用 data/raw/<id>.html 离线给已有记录补齐 images / image。
+
+    已有 HTML 缓存时不需要联网；返回处理过的文章数。
+    """
+    updated = 0
+    for record in records:
+        if not record.get("url"):
+            continue
+        raw_file = RAW_DIR / f"{record.get('id', '')}.html"
+        if not raw_file.exists():
+            continue
+        soup = BeautifulSoup(raw_file.read_text(encoding="utf-8"), "html.parser")
+        node = find_content_node(soup)
+        images = images_from_node(node, record["url"]) if node is not None else []
+        record["images"] = images
+        record["image"] = images[0] if images else None
+        updated += 1
+    return updated
 
 
 # --------------------------------------------------------------------------- #
@@ -404,6 +455,7 @@ def crawl(max_new: int | None = None) -> None:
         print("\n[中断] 收到 Ctrl+C，先把已抓到的部分保存 ...")
 
     merged = merge_records(existing, new_records)
+    backfill_images(merged)
     save_news(merged)
 
     print("\n" + "=" * 50)
@@ -415,12 +467,20 @@ def crawl(max_new: int | None = None) -> None:
 
 
 def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] in ("--backfill", "-b"):
+        records = load_news()
+        count = backfill_images(records)
+        save_news(records)
+        with_images = sum(1 for record in records if record.get("images"))
+        print(f"[完成] 离线补齐 {count} 篇：有图片 {with_images}/{len(records)} 篇")
+        return 0
+
     max_new = None
     if len(sys.argv) > 1:
         try:
             max_new = int(sys.argv[1])
         except ValueError:
-            print("参数必须是数字：python src/crawler.py 3")
+            print("参数必须是数字：python src/crawler.py 3（或 --backfill）")
             return 1
     crawl(max_new)
     return 0
