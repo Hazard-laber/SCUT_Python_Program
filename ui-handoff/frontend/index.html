@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#353c36">
+  <title>SCUT News · Campus news search</title>
+  <link rel="icon" href="data:,"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@650&amp;family=Inter:wght@400..700&amp;family=Source+Sans+3:wght@600..650&amp;display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="stories.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <div class="stage">
+    <div class="window">
+      <header class="toolbar">
+        <nav class="navigation" aria-label="Main navigation">
+          <a href="#home" id="nav-home" aria-current="page">Home</a>
+          <a href="#statistics" id="nav-statistics">Statistics</a>
+        </nav>
+        <a class="wordmark" href="#home" aria-label="SCUT News home"><span class="wordmark-icon" aria-hidden="true"><i></i><i></i><i></i></span><span><strong>SCUT</strong> News</span></a>
+        <form class="search" id="search-form" role="search" action="#results">
+          <label class="sr-only" for="query">Search campus news</label>
+          <input id="query" name="q" type="search" placeholder="Search campus news" maxlength="120" autocomplete="off" required>
+          <button type="submit" aria-label="Search"><span class="search-icon" aria-hidden="true"></span></button>
+        </form>
+      </header>
+
+      <main id="content" tabindex="-1">
+        <section class="home-grid" id="home" aria-label="Campus news">
+          <div class="lead-pane pane">
+            <article class="feature" id="featured"></article>
+            <section class="more" aria-labelledby="more-title"><h2 id="more-title">More stories</h2><div id="more-list"></div></section>
+          </div>
+          <aside class="latest pane" aria-labelledby="latest-title"><h2 id="latest-title">Latest news</h2><div id="latest-list"></div></aside>
+        </section>
+
+        <section class="pane reading-pane" id="results" aria-labelledby="results-title" hidden>
+          <div class="view-heading">
+            <div><a class="back" href="#home">Browse news</a><h1 id="results-title" tabindex="-1">Search results</h1><p id="result-count" class="muted" role="status"></p></div>
+            <label class="sort">Sort by <select id="sort"><option value="relevance">Relevance</option><option value="date">Latest first</option></select></label>
+          </div>
+          <div id="result-list" class="result-list"></div>
+        </section>
+
+        <article class="pane reading-pane" id="article" hidden></article>
+
+        <section class="pane reading-pane" id="statistics" aria-labelledby="stats-title" hidden>
+          <div class="view-heading"><div><a class="back" href="#home">Browse news</a><h1 id="stats-title" tabindex="-1">Statistics</h1></div></div>
+          <div aria-label="Articles by topic" id="stats-list"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+</body>
+</html>
