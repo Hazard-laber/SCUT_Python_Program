@@ -30,6 +30,7 @@ import re
 import sqlite3
 import time
 from collections import Counter
+from datetime import date as _date
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -37,7 +38,8 @@ from flask import Flask, abort, jsonify, render_template, request, url_for
 from markupsafe import Markup, escape
 
 from src.news_categories import classify_news
-from src.search import DATABASE_FILE, get_engine
+from src.query_understanding import merge_date_filters, parse_query, suggest_query
+from src.search import DATABASE_FILE, get_engine, tokenize
 from src.summarize import get_summary_cache, split_sentences
 
 # ============================================================
@@ -58,9 +60,9 @@ ALL_MODES = ("hybrid", "bm25", "lsa")
 ALL_SORTS = ("relevance", "date")
 
 MODE_LABELS = {
-    "hybrid": "Hybrid (BM25 0.7 + LSA 0.3)",
-    "bm25": "BM25 keyword",
-    "lsa": "LSA semantic",
+    "hybrid": "Hybrid: BM25 keyword matching (0.7) + LSA semantic similarity (0.3)",
+    "bm25": "BM25: keyword matching only",
+    "lsa": "LSA: semantic similarity only",
 }
 SORT_LABELS = {
     "relevance": "Relevance",
@@ -149,18 +151,20 @@ def run_search(
     sort: str = "relevance",
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
+    exclude: Optional[Sequence[str]] = None,
+    prefer_recent: bool = False,
 ) -> List[Dict[str, Any]]:
     """调用检索模块并把结果整理成"可以直接渲染"的字典列表。
 
     注意：search.py 只暴露 top_k，没有 offset，
-    所以这里一次性取全量（50 篇），分页在内存里做。
+    所以这里一次性取全量，分页在内存里做。
     好处是检索模块的接口保持稳定，不需要为了翻页去改算法层。
     """
     if not query:
         return []
 
     engine = get_engine()
-    results = engine.search(query, top_k=MAX_SCAN, mode=mode)
+    results = engine.search(query, top_k=MAX_SCAN, mode=mode, exclude=list(exclude or []))
     rows = [r.to_dict() for r in results]
 
     # 日期过滤（在检索结果集上做，属于"界面增强功能"）
@@ -173,7 +177,35 @@ def run_search(
         rows.sort(key=lambda r: (r.get("date") or "", r.get("score", 0)), reverse=True)
     else:
         rows.sort(key=lambda r: r.get("score", 0), reverse=True)
+        if prefer_recent:
+            _apply_recency_boost(rows)
     return rows
+
+
+def _apply_recency_boost(rows: List[Dict[str, Any]]) -> None:
+    """Query says 'latest/recent': trade a little relevance for freshness.
+
+    score = 0.7 * relevance_normalised + 0.3 * 2 ** (-age_days / 90).
+    Only applied when the user did not explicitly sort by date.
+    """
+    if not rows:
+        return
+    today = _date.today()
+    top = max((r.get("score") or 0.0) for r in rows) or 1.0
+    for row in rows:
+        relevance = (row.get("score") or 0.0) / top
+        freshness = 0.0
+        if row.get("date"):
+            try:
+                age = (today - _date.fromisoformat(row["date"])).days
+            except ValueError:
+                age = None
+            if age is not None and age >= 0:
+                freshness = 2 ** (-age / 90)
+        row["score"] = round(0.7 * relevance + 0.3 * freshness, 6)
+    rows.sort(key=lambda r: r.get("score", 0), reverse=True)
+    for index, row in enumerate(rows, 1):
+        row["rank"] = index
 
 
 def paginate(rows: List[Dict[str, Any]], page: int) -> Tuple[List[Dict[str, Any]], int, int, int]:
@@ -191,7 +223,7 @@ def fetch_article(article_id: str) -> Optional[sqlite3.Row]:
     conn.row_factory = sqlite3.Row
     try:
         return conn.execute(
-            "SELECT article_id, title, date, url, content, summary, word_count, crawled_at "
+            "SELECT article_id, title, date, url, content, summary, word_count, crawled_at, image "
             "FROM news WHERE article_id = ?",
             (article_id,),
         ).fetchone()
@@ -215,6 +247,23 @@ def categories_for_articles(article_ids: list[str]) -> dict[str, str]:
             article_id: classify_news(title, content)
             for article_id, title, content in rows
         }
+    finally:
+        conn.close()
+
+
+def images_for_articles(article_ids: List[str]) -> Dict[str, str]:
+    """首图 URL 映射，给结果页缩略图用。"""
+    if not article_ids:
+        return {}
+    placeholders = ", ".join("?" for _ in article_ids)
+    conn = sqlite3.connect(str(DATABASE_FILE))
+    try:
+        rows = conn.execute(
+            "SELECT article_id, image FROM news "
+            f"WHERE article_id IN ({placeholders})",
+            article_ids,
+        )
+        return {article_id: image for article_id, image in rows if image}
     finally:
         conn.close()
 
@@ -296,20 +345,44 @@ def _search_context() -> Dict[str, Any]:
     started = time.perf_counter()
 
     query = _clean_query(request.args.get("q"))
+    parsed = parse_query(query)
     mode = _pick(request.args.get("mode"), ALL_MODES, "hybrid")
     sort = _pick(request.args.get("sort"), ALL_SORTS, "relevance")
     date_from = _clean_date(request.args.get("date_from"))
     date_to = _clean_date(request.args.get("date_to"))
+    date_from, date_to, date_conflict = merge_date_filters(
+        date_from, date_to, parsed.date_from, parsed.date_to
+    )
     page = _pick_int(request.args.get("page"), 1)
 
-    rows = run_search(query, mode=mode, sort=sort, date_from=date_from, date_to=date_to)
+    if date_conflict:
+        rows = []
+    else:
+        rows = run_search(
+            parsed.keywords, mode=mode, sort=sort,
+            date_from=date_from, date_to=date_to,
+            exclude=parsed.excludes, prefer_recent=parsed.prefer_recent,
+        )
     chunk, total, page, pages = paginate(rows, page)
     categories = categories_for_articles([row["article_id"] for row in chunk])
+    images = images_for_articles([row["article_id"] for row in chunk])
 
     for row in chunk:
         row["snippet_html"] = highlight(row.get("snippet", ""), row.get("highlights", []))
 
     summaries = summaries_for_articles([row["article_id"] for row in chunk])
+
+    suggestion = None
+    if query and not total and not date_conflict:
+        suggestion = suggest_query(query, get_engine().vocabulary())
+
+    # Query terms that never occur in the corpus (helps tell "no such news"
+    # apart from "results exist but do not answer the question").
+    vocabulary = get_engine().vocabulary()
+    missing_terms = [
+        term for term in dict.fromkeys(tokenize(parsed.base))
+        if term not in vocabulary
+    ]
 
     elapsed_ms = round((time.perf_counter() - started) * 1000, 1)
 
@@ -319,8 +392,13 @@ def _search_context() -> Dict[str, Any]:
         "sort": sort,
         "date_from": date_from or "",
         "date_to": date_to or "",
+        "date_conflict": date_conflict,
+        "excluded": parsed.excludes,
+        "suggestion": suggestion,
+        "missing_terms": missing_terms,
         "items": chunk,
         "categories": categories,
+        "images": images,
         "summaries": summaries,
         "total": total,
         "page": page,

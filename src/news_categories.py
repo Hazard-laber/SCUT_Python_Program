@@ -4,23 +4,23 @@ import re
 
 
 CATEGORY_KEYWORDS = {
-    "国际合作": (
+    "International": (
         "international cooperation", "international exchange", "cross border cooperation",
         "international partnership", "global ai network", "confucius institute",
         "confucius institutes", "collaboration council", "international delegation",
-        "global partnership", "joint research platform",
+        "global partnership", "joint research platform", "delegation", "collaboration",
     ),
-    "科研": (
+    "Research": (
         "research", "researchers", "researcher", "patent", "patents", "journal",
         "scientific", "laboratory", "technological breakthrough", "highly cited",
         "science and technology awards", "publishes a review", "nature paper",
     ),
-    "教育": (
+    "Education": (
         "admissions", "accreditation", "teaching", "curriculum", "education",
         "degree program", "doctoral program", "english speaking competition",
         "scholarship", "scholarships", "talent development", "knowledge competition",
     ),
-    "校园活动": (
+    "Campus Life": (
         "opening ceremony", "graduation ceremony", "university games", "sports meeting",
         "campus festival", "campus event", "concert", "student club", "welcome party",
         "new year gala", "volunteer activity", "cultural festival", "athletes",
@@ -37,7 +37,7 @@ def classify_news(title: str | None, content: str | None) -> str:
     """Return one category. Title matches count more than body matches."""
     normalised_title = _normalise(title)
     normalised_content = _normalise(content)
-    best_category = "其他"
+    best_category = "Other"
     best_score = (0, 0)
 
     for category, keywords in CATEGORY_KEYWORDS.items():

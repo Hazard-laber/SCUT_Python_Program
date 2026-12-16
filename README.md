@@ -33,7 +33,8 @@
 | Task 3 索引检索 | `src/search.py` | BM25 + TF-IDF/SVD 混合检索，支持三种模式 |
 | Task 4 界面 | `src/web/` | Flask + Jinja2：首页、结果页、详情页、统计页 |
 | 扩展：自动摘要 | `src/summarize.py` | 纯标准库抽取式摘要（TextRank），结果页/详情页展示 |
-| 扩展：新闻分类 | `src/news_categories.py` | 按标题与正文关键词分 4 类：国际合作 / 科研 / 教育 / 校园活动 |
+| 扩展：新闻分类 | `src/news_categories.py` | 按标题与正文关键词分 4 类：International / Research / Education / Campus Life（其余归 Other） |
+| 扩展：查询理解 | `src/query_understanding.py` | 时间表达、否定条件、近期优先、同义扩展、拼写建议 |
 | Task 5 集成 | `run_web.py` | 统一启动入口，启动前检查模块 |
 
 ---
@@ -88,6 +89,7 @@ final_program/
 │   ├── crawler.py             Task 1 采集
 │   ├── build_database.py      Task 2 清洗入库
 │   ├── search.py              Task 3 索引与检索
+│   ├── query_understanding.py 查询理解（时间/否定/同义/拼写）
 │   ├── summarize.py           自动摘要（扩展）
 │   ├── news_categories.py     新闻分类（扩展）
 │   ├── check_env.py           环境自检
@@ -158,14 +160,33 @@ results = engine.search("clean energy", top_k=10, mode="hybrid")
 
 | 接口 | 说明 |
 |---|---|
-| `SearchEngine(db_path=...)` | 建索引；`search(query, top_k=10, mode="hybrid")`、`stats()`、`reload()` |
+| `SearchEngine(db_path=...)` | 建索引；`search(query, top_k=10, mode="hybrid", date_from=..., date_to=..., exclude=[...])`、`stats()`、`vocabulary()`、`reload()` |
 | `get_engine()` | 全局单例 |
 | `search(query, top_k, mode)` | 函数式快捷入口 |
 | `SearchResult` | `rank / article_id / title / date / url / summary / snippet / highlights / score / score_bm25 / score_lsa`，`to_dict()` |
 
 - `mode`：`hybrid`（默认）/ `bm25` / `lsa`；`lsa` 不可用时自动降级为 BM25；
+- `exclude`：排除词短语列表，命中其中任意短语（全部词都在文档中）的报道不会进入结果；
 - 空查询返回空列表，不抛异常；同分按 `article_id` 稳定排序；
 - 命令行试跑：`python src/search.py "international cooperation" --top 5 --mode bm25`。
+
+### 扩展：查询理解 `src/query_understanding.py`
+
+对用户输入做规则解析（不改动 BM25 / LSA / Hybrid 打分本身）：
+
+- 时间条件：`in 2025`、`November 2026`、`before 2025`、`last year`、`this month` 解析成日期范围
+  并写入结果页的日期框（与手动日期筛选取交集；无交集时提示时间条件冲突）；
+- 近期优先：`latest` / `recent` / `newest` 去掉后按
+  `0.7 × 相关度归一化 + 0.3 × 2^(-距今天数/90)` 重排；用户选择按日期排序时不生效；
+- 否定条件：`without` / `excluding` / `except` 后的短语从正向查询移除，并在检索阶段过滤掉包含该词的报道
+  （`without AI` 同时排除 `artificial intelligence`）；
+- 小词表同义扩展：AI ↔ artificial intelligence、cooperation ↔ collaboration / partnership、
+  speech contest ↔ speaking competition、mud → slurry、shot → injectable / osteoarthritis、
+  gave … back → donate；
+- 拼写建议：查询无结果时用 `difflib` 与索引词表比对，长词可纠正为候选并给出 “Did you mean …?” 链接
+  （保留原查询）；
+- 缺失词提示：查询词在索引词表中不存在时，结果页显示 `Not found in the news corpus: …`，
+  帮助判断“库里没有相关报道”。
 
 ### 扩展：自动摘要 `src/summarize.py`
 
@@ -183,7 +204,7 @@ from src.summarize import summarize_text, summarize_article, summary_for
 
 ### 扩展：新闻分类 `src/news_categories.py`
 
-- 按标题 + 正文关键词匹配，4 个类别：国际合作 / 科研 / 教育 / 校园活动；
+- 按标题 + 正文关键词匹配，4 个类别：International / Research / Education / Campus Life（其余归 Other）；
 - 结果页、详情页显示 `category` 标签；`/api/search` 每条结果带 `category`；
 - `/stats` 的类别分布按已入库的 119 篇统计。
 
@@ -291,9 +312,9 @@ CREATE INDEX IF NOT EXISTS idx_news_title ON news(title);
 
 - 顶栏：Home / Statistics 导航、SCUT News 标志、全站搜索框；
 - 首页：头条新闻（大图）+ More stories + Latest news 右栏，下方示例查询；
-- 结果页：保留模式切换（Hybrid / BM25 / LSA）、排序（Relevance / Latest first）、
-  日期筛选、分页、命中高亮、自动摘要、分类标签与得分；
-- 详情页：标题、元信息、自动摘要卡片、正文、原文链接；
+- 结果页：保留模式切换（Hybrid · keywords + meaning / BM25 · keywords only / LSA · meaning only）、
+  排序（Relevance / Latest first）、日期筛选、分页、命中高亮、自动摘要、分类标签、得分与原文缩略图；
+- 详情页：标题、元信息、原文配图、自动摘要卡片、正文、原文链接；
 - 统计页：文章数 / 日期范围 / LSA 状态卡片、每月发文量、类别分布、模式说明、接口示例。
 
 实现位置：`src/web/templates/*.html`、`src/web/static/css/style.css`、

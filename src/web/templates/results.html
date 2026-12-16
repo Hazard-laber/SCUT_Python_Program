@@ -9,6 +9,8 @@
       <h1 id="results-title" tabindex="-1">Search results</h1>
       {% if q %}
         <p id="result-count" class="muted" role="status">“{{ q }}” · {{ total }} results · page {{ page }} / {{ pages }} · {{ elapsed_ms }} ms</p>
+        {% if excluded %}<p class="muted">Excluded: {{ excluded|join(' · ') }}</p>{% endif %}
+        {% if missing_terms %}<p class="muted">Not found in the news corpus: {{ missing_terms|join(', ') }}</p>{% endif %}
       {% else %}
         <p id="result-count" class="muted" role="status">Type a keyword in the search box above.</p>
       {% endif %}
@@ -38,7 +40,7 @@
            class="tab {% if mode == key %}active{% endif %}"
            href="{{ url_for('search_page', q=q, mode=key, sort=sort,
                             date_from=date_from or None, date_to=date_to or None) }}"
-           title="{{ label }}">{{ {'hybrid': 'Hybrid', 'bm25': 'BM25', 'lsa': 'LSA'}[key] }}</a>
+           title="{{ label }}">{{ {'hybrid': 'Hybrid · keywords + meaning', 'bm25': 'BM25 · keywords only', 'lsa': 'LSA · meaning only'}[key] }}</a>
       {% endfor %}
     </div>
 
@@ -61,6 +63,10 @@
   <div class="result-list">
     {% for item in items %}
     <article class="result-row">
+      {% set image = images.get(item.article_id) %}
+      {% if image %}
+        <img class="result-thumb" src="{{ image }}" alt="" loading="lazy" onerror="this.hidden=true">
+      {% endif %}
       <p class="meta">
         {% set category = categories.get(item.article_id) %}
         {% if category %}<span class="topic">{{ category }}</span>{% endif %}
@@ -118,11 +124,21 @@
 
   {% else %}
   <div class="empty">
+    {% if date_conflict %}
+    <h2>Date condition conflict</h2>
+    <p class="muted">The date mentioned in your question does not overlap with the selected date filter
+      ({{ date_from or 'open' }} ~ {{ date_to or 'open' }}).</p>
+    {% else %}
     <h2>No matching stories</h2>
     <p class="muted">Nothing matched “{{ q }}”. Try a shorter or more common keyword such as research or energy, or switch the retrieval mode.</p>
+    {% if suggestion %}
+    <p class="muted">Did you mean <a class="back" href="{{ url_for('search_page', q=suggestion, mode=mode, sort=sort,
+                                                  date_from=date_from or None, date_to=date_to or None) }}">{{ suggestion }}</a>?</p>
+    {% endif %}
     {% if date_from or date_to %}
     <p class="muted">Date filter is active ({{ date_from or 'open' }} ~ {{ date_to or 'open' }}).
       <a class="back" href="{{ url_for('search_page', q=q, mode=mode, sort=sort) }}">Clear filter</a></p>
+    {% endif %}
     {% endif %}
   </div>
   {% endif %}

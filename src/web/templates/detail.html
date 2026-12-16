@@ -17,6 +17,10 @@
 
     <h1>{{ row['title'] }}</h1>
 
+    {% if row['image'] %}
+      <img class="article-photo" src="{{ row['image'] }}" alt="" loading="lazy" onerror="this.hidden=true">
+    {% endif %}
+
     {% if auto_summary %}
     <section class="summary-card" aria-label="Automatic summary">
       <div class="summary-head">

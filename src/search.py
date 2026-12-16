@@ -403,8 +403,13 @@ class SearchEngine:
             self._snapshot = new_state
         return self.stats()
 
+    def vocabulary(self) -> set[str]:
+        """Indexed lemmas; used by the UI for typo suggestions."""
+        return set(self._snapshot.postings)
+
     def search(self, query: str, top_k: int = 10, mode: str = "hybrid", *,
-               date_from: str | None = None, date_to: str | None = None) -> list[SearchResult]:
+               date_from: str | None = None, date_to: str | None = None,
+               exclude: list[str] | None = None) -> list[SearchResult]:
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}")
         if not isinstance(query, str):
@@ -418,6 +423,11 @@ class SearchEngine:
             raise ValueError("date_from cannot be after date_to")
         state = self._snapshot
         terms = set(tokenize(query[:1000]))
+        excluded_sets = []
+        for phrase in (exclude or ()):
+            phrase_terms = set(tokenize(str(phrase)))
+            if phrase_terms:
+                excluded_sets.append(phrase_terms)
         n = len(state.articles)
         if not terms or top_k <= 0 or not n:
             return []
@@ -436,6 +446,11 @@ class SearchEngine:
         peak_bm25 = max(bm25, default=0.0)
         scored = []
         for i, doc in enumerate(state.articles):
+            if excluded_sets and any(
+                all(i in state.postings.get(term, {}) for term in group)
+                for group in excluded_sets
+            ):
+                continue
             if (date_from and (not doc.date or doc.date < date_from)) or (date_to and (not doc.date or doc.date > date_to)):
                 continue
             # A low positive SVD cosine is often projection noise; don't fill top-k with it.
