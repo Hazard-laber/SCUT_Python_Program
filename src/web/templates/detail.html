@@ -1,45 +1,44 @@
 {% extends "base.html" %}
-{% block title %}{{ row['title'] }} · 详情{% endblock %}
+{% block title %}{{ row['title'] }} · SCUT News{% endblock %}
 
 {% block content %}
-<nav class="breadcrumb">
-  <a href="{{ back_url }}">← 返回搜索结果</a>
-</nav>
-
-<article class="article">
-  <h1 class="article-title">{{ row['title'] }}</h1>
-
-  <div class="article-meta">
-    <span class="chip">{{ category }}</span>
-    <span>{{ row['date'] or '日期未知' }}</span>
-    <span class="dot">·</span>
-    <span>{{ row['word_count'] or 0 }} words</span>
-    <span class="dot">·</span>
-    <span>抓取于 {{ row['crawled_at'] or '—' }}</span>
-    <span class="dot">·</span>
-    <a href="{{ row['url'] }}" target="_blank" rel="noopener">查看原文 ↗</a>
+<section class="pane reading-pane" id="article">
+  <div class="view-heading">
+    <div><a class="back" href="{{ back_url }}">← Back to results</a></div>
   </div>
 
-  {% if auto_summary %}
-  <section class="summary-card" aria-label="自动摘要">
-    <div class="summary-head">
-      <span class="summary-tag">自动摘要</span>
-      <span class="summary-note">抽取式 TextRank · {{ auto_summary|length }} 字符 · {{ summary_sentences }} 句</span>
+  <div class="article-body">
+    <p class="meta">
+      <span class="topic">{{ category }}</span>
+      <time datetime="{{ row['date'] or '' }}">{{ row['date'] or 'unknown date' }}</time>
+      <span>{{ row['word_count'] or 0 }} words</span>
+      <span>crawled {{ row['crawled_at'] or '—' }}</span>
+    </p>
+
+    <h1>{{ row['title'] }}</h1>
+
+    {% if auto_summary %}
+    <section class="summary-card" aria-label="Automatic summary">
+      <div class="summary-head">
+        <span class="summary-tag">Auto summary</span>
+        <span class="summary-note">Extractive TextRank · {{ auto_summary|length }} chars · {{ summary_sentences }} sentences</span>
+      </div>
+      <p class="summary-text">{{ auto_summary }}</p>
+    </section>
+    {% endif %}
+
+    <div class="article-content">
+      {% for paragraph in paragraphs %}
+        <p>{{ paragraph }}</p>
+      {% else %}
+        <p class="muted">No body text available for this article.</p>
+      {% endfor %}
     </div>
-    <p class="summary-text">{{ auto_summary }}</p>
-  </section>
-  {% endif %}
 
-  <div class="article-content">
-    {% for paragraph in paragraphs %}
-      <p>{{ paragraph }}</p>
-    {% else %}
-      <p class="muted">（这篇没有可显示的正文）</p>
-    {% endfor %}
+    <div class="article-foot">
+      <span class="muted">Article ID: {{ row['article_id'] }}</span>
+      <a class="source-link" href="{{ row['url'] }}" target="_blank" rel="noopener">Read original report</a>
+    </div>
   </div>
-
-  <div class="article-foot">
-    <span class="muted">文章编号：{{ row['article_id'] }}</span>
-  </div>
-</article>
+</section>
 {% endblock %}

@@ -94,7 +94,7 @@ final_program/
 │   └── web/
 │       ├── app.py             Flask 后端（7 条路由）
 │       ├── templates/         base / index / results / detail / stats / 404
-│       └── static/            css/style.css、js/app.js
+│       └── static/            css/style.css、js/app.js、assets/campus.jpg
 │
 ├── data/
 │   ├── news.json              120 篇结构化新闻
@@ -108,7 +108,7 @@ final_program/
 ├── examples/
 │   └── backend_usage.py       检索接口调用示例
 │
-├── ui-handoff/                新 UI 设计稿（尚未接入 Flask，见下文）
+├── ui-handoff/                新 UI 设计稿（已接入 Flask，原始文件保留作对照）
 │   ├── SCUT-News-Preview.html 单文件预览（图片内嵌）
 │   ├── frontend/              前端源码与配图
 │   └── 首页选稿与配图.csv
@@ -285,15 +285,22 @@ CREATE INDEX IF NOT EXISTS idx_news_title ON news(title);
 
 ---
 
-## UI 交接稿
+## 界面设计
 
-`ui-handoff/` 是新一轮界面设计稿，**尚未接入 Flask**：
+网页使用 `ui-handoff/` 设计稿的深色磨砂玻璃外壳（已在 Flask 中实现）：
 
-- `SCUT-News-Preview.html`：单文件自包含预览，双击即可打开，可试搜 `robotics` / `research` / `no-match`；
-- `frontend/`：`index.html`、`style.css`、`app.js`、`stories.js` 与配图（10 条示例数据，非真实检索）；
-- 字体走 Google Fonts，断网时回退系统字体；
-- 接入方式：把外壳迁入 `src/web/templates/base.html`，样式与图片放入 `src/web/static/`，
-  检索继续使用现有 Flask 路由与 `/api/search`。
+- 顶栏：Home / Statistics 导航、SCUT News 标志、全站搜索框；
+- 首页：头条新闻（大图）+ More stories + Latest news 右栏，下方示例查询；
+- 结果页：保留模式切换（Hybrid / BM25 / LSA）、排序（Relevance / Latest first）、
+  日期筛选、分页、命中高亮、自动摘要、分类标签与得分；
+- 详情页：标题、元信息、自动摘要卡片、正文、原文链接；
+- 统计页：文章数 / 日期范围 / LSA 状态卡片、每月发文量、类别分布、模式说明、接口示例。
+
+实现位置：`src/web/templates/*.html`、`src/web/static/css/style.css`、
+`src/web/static/js/app.js`、`src/web/static/assets/campus.jpg`（背景图）。
+
+`ui-handoff/` 仍保留原始设计稿供对照：`SCUT-News-Preview.html` 是单文件静态预览
+（10 条示例数据，可试搜 `robotics` / `research` / `no-match`）；`frontend/` 是未接入前的原始前端源码。
 
 ---
 

@@ -1,46 +1,46 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}SCUT 英文新闻检索{% endblock %}</title>
+  <meta name="theme-color" content="#353c36">
+  <title>{% block title %}SCUT News · Campus news search{% endblock %}</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@650&family=Inter:wght@400..700&family=Source+Sans+3:wght@600..650&display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <div class="stage">
+    <div class="window">
+      <header class="toolbar">
+        <nav class="navigation" aria-label="Main navigation">
+          <a href="{{ url_for('index') }}" id="nav-home" {% if active == 'home' %}aria-current="page"{% endif %}>Home</a>
+          <a href="{{ url_for('stats_page') }}" id="nav-statistics" {% if active == 'stats' %}aria-current="page"{% endif %}>Statistics</a>
+        </nav>
+        <a class="wordmark" href="{{ url_for('index') }}" aria-label="SCUT News home">
+          <span class="wordmark-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span><strong>SCUT</strong> News</span>
+        </a>
+        <form class="search" id="search-form" action="{{ url_for('search_page') }}" method="get" role="search">
+          <label class="sr-only" for="query">Search campus news</label>
+          <input id="query" name="q" type="search" placeholder="Search campus news" maxlength="120" autocomplete="off" value="{{ q|default('') }}" required>
+          {% if mode is defined and mode %}<input type="hidden" name="mode" value="{{ mode }}">{% endif %}
+          <button type="submit" aria-label="Search"><span class="search-icon" aria-hidden="true"></span></button>
+        </form>
+      </header>
 
-<header class="site-header">
-  <div class="wrap header-bar">
-    <a class="brand" href="{{ url_for('index') }}">
-      <span class="brand-mark">SCUT</span>
-      <span class="brand-text">English News Search</span>
-    </a>
+      <main id="content" tabindex="-1">
+        {% block content %}{% endblock %}
+      </main>
 
-    <form class="quick-search" action="{{ url_for('search_page') }}" method="get" role="search">
-      <input type="search" name="q" value="{{ q|default('') }}" placeholder="搜索英文新闻，例如 clean energy"
-             aria-label="搜索" autocomplete="off">
-      {% if mode is defined %}<input type="hidden" name="mode" value="{{ mode }}">{% endif %}
-      <button type="submit">搜索</button>
-    </form>
-
-    <nav class="nav">
-      <a href="{{ url_for('index') }}" {% if active == 'home' %}class="active"{% endif %}>首页</a>
-      <a href="{{ url_for('stats_page') }}" {% if active == 'stats' %}class="active"{% endif %}>统计</a>
-    </nav>
+      <footer class="site-foot">
+        <span>Information Processing course project</span>
+        <span>Data: <a href="https://www.scut.edu.cn/en/Newsw/list.htm" target="_blank" rel="noopener">SCUT English News</a></span>
+        <span>BM25 + LSA hybrid retrieval</span>
+      </footer>
+    </div>
   </div>
-</header>
-
-<main class="wrap">
-  {% block content %}{% endblock %}
-</main>
-
-<footer class="site-footer">
-  <div class="wrap">
-    信息处理课程期末项目 · 数据来源
-    <a href="https://www.scut.edu.cn/en/Newsw/list.htm" target="_blank" rel="noopener">华南理工大学英文新闻</a>
-    · 检索方式 BM25 + LSA 混合
-  </div>
-</footer>
-
-<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

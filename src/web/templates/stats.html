@@ -1,100 +1,111 @@
 {% extends "base.html" %}
-{% block title %}语料统计 · SCUT 英文新闻检索{% endblock %}
+{% block title %}Statistics · SCUT News{% endblock %}
 
 {% block content %}
-<h1 class="page-title">语料与检索统计</h1>
+<section class="pane reading-pane" id="statistics" aria-labelledby="stats-title">
+  <div class="view-heading">
+    <div>
+      <a class="back" href="{{ url_for('index') }}">Browse news</a>
+      <h1 id="stats-title" tabindex="-1">Statistics</h1>
+    </div>
+  </div>
 
-<section class="cards">
-  <div class="card">
-    <div class="card-value">{{ stats.articles }}</div>
-    <div class="card-label">已入库文章</div>
+  <div class="cards">
+    <div class="card">
+      <div class="card-value">{{ stats.articles }}</div>
+      <div class="card-label">Articles in database</div>
+    </div>
+    <div class="card">
+      <div class="card-value small">{{ stats.date_min }}</div>
+      <div class="card-label">Oldest article</div>
+    </div>
+    <div class="card">
+      <div class="card-value small">{{ stats.date_max }}</div>
+      <div class="card-label">Newest article</div>
+    </div>
+    <div class="card">
+      <div class="card-value">{{ 'Enabled' if stats.lsa_enabled else 'BM25 only' }}</div>
+      <div class="card-label">LSA semantic search</div>
+    </div>
   </div>
-  <div class="card">
-    <div class="card-value small">{{ stats.date_min }}</div>
-    <div class="card-label">最早一篇</div>
-  </div>
-  <div class="card">
-    <div class="card-value small">{{ stats.date_max }}</div>
-    <div class="card-label">最新一篇</div>
-  </div>
-  <div class="card">
-    <div class="card-value">{{ '可用' if stats.lsa_enabled else '降级' }}</div>
-    <div class="card-label">LSA 语义检索</div>
-  </div>
-</section>
 
-<section class="panel">
-  <h2>每月发文量</h2>
-  {% if months %}
-  <div class="bars">
-    {% for m in months %}
+  <section class="panel" aria-labelledby="month-heading">
+    <h2 id="month-heading">Articles per month</h2>
+    {% if months %}
+    <div class="bars">
+      {% for m in months %}
       <div class="bar-row">
         <span class="bar-label">{{ m.month }}</span>
-        <span class="bar-track">
-          <span class="bar-fill" style="width: {{ m.width }}%"></span>
-        </span>
+        <span class="bar-track" aria-hidden="true"><span class="bar-fill" style="width: {{ m.width }}%"></span></span>
         <span class="bar-count">{{ m.count }}</span>
       </div>
-    {% endfor %}
-  </div>
-  {% else %}
-    <p class="muted">数据库里还没有带日期的文章。</p>
-  {% endif %}
-</section>
-
-<section class="panel" aria-labelledby="category-distribution-heading">
-  <h2 id="category-distribution-heading">新闻类别分布</h2>
-  {% if category_total %}
-    <div class="bars">
-      {% for category, count in categories %}
-        <div class="bar-row">
-          <span class="bar-label">{{ category }}</span>
-          <span class="bar-track" aria-hidden="true">
-            <span class="bar-fill" style="width: {{ (100 * count / category_total) | round(1) }}%"></span>
-          </span>
-          <span class="bar-count">{{ count }}</span>
-        </div>
       {% endfor %}
     </div>
-  {% else %}
-    <p class="muted">数据库暂时没有可统计的新闻。</p>
-  {% endif %}
-</section>
+    {% else %}
+      <p class="muted">No dated articles yet.</p>
+    {% endif %}
+  </section>
 
-<section class="panel">
-  <h2>三种检索模式</h2>
-  <table class="table">
-    <thead>
-      <tr><th>模式</th><th>说明</th><th>特点</th></tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><code>hybrid</code></td>
-        <td>{{ modes['hybrid'] }}</td>
-        <td>默认；关键词命中与语义相近兼顾，实测 R@5 最高</td>
-      </tr>
-      <tr>
-        <td><code>bm25</code></td>
-        <td>{{ modes['bm25'] }}</td>
-        <td>只看字面命中，查询词必须出现在文中</td>
-      </tr>
-      <tr>
-        <td><code>lsa</code></td>
-        <td>{{ modes['lsa'] }}</td>
-        <td>TF-IDF + SVD，能召回换了说法的文章</td>
-      </tr>
-    </tbody>
-  </table>
-  <p class="muted">
-    混合权重：BM25 {{ stats.hybrid_weights[0] }} + LSA {{ stats.hybrid_weights[1] }}。
-    在结果页顶部可以随时切换模式对比排序差异。
-  </p>
-</section>
+  <section class="panel" aria-labelledby="category-heading">
+    <h2 id="category-heading">News categories</h2>
+    {% if category_total %}
+    <div class="bars">
+      {% for category, count in categories %}
+      <div class="bar-row">
+        <span class="bar-label">{{ category }}</span>
+        <span class="bar-track" aria-hidden="true"><span class="bar-fill" style="width: {{ (100 * count / category_total) | round(1) }}%"></span></span>
+        <span class="bar-count">{{ count }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+      <p class="muted">No articles to summarise yet.</p>
+    {% endif %}
+  </section>
 
-<section class="panel">
-  <h2>接口</h2>
-  <p class="muted">页面的检索结果也以 JSON 形式暴露，便于测试与二次开发：</p>
-  <pre class="code">GET /api/search?q=clean%20energy&amp;mode=hybrid&amp;page=1
+  <section class="panel" aria-labelledby="modes-heading">
+    <h2 id="modes-heading">Retrieval modes</h2>
+    <table class="table">
+      <thead>
+        <tr><th>Mode</th><th>Description</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>hybrid</code></td>
+          <td>{{ modes['hybrid'] }}</td>
+          <td>Default; keyword matching and semantic similarity combined, highest R@5 in our evaluation</td>
+        </tr>
+        <tr>
+          <td><code>bm25</code></td>
+          <td>{{ modes['bm25'] }}</td>
+          <td>Lexical match only; query terms must appear in the text</td>
+        </tr>
+        <tr>
+          <td><code>lsa</code></td>
+          <td>{{ modes['lsa'] }}</td>
+          <td>TF-IDF + SVD; recalls articles that phrase things differently</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="muted">Hybrid weights: BM25 {{ stats.hybrid_weights[0] }} + LSA {{ stats.hybrid_weights[1] }}. Switch modes on the result page to compare rankings.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="pipeline-heading">
+    <h2 id="pipeline-heading">How the system works</h2>
+    <ol class="pipeline">
+      <li><strong>Crawl</strong><span>crawler.py collects every news item and its original HTML</span></li>
+      <li><strong>Clean</strong><span>build_database.py strips tags, restores entities, writes SQLite</span></li>
+      <li><strong>Index</strong><span>search.py builds the BM25 vocabulary and LSA latent space</span></li>
+      <li><strong>Search</strong><span>hybrid scoring, snippets and highlights</span></li>
+    </ol>
+  </section>
+
+  <section class="panel" aria-labelledby="api-heading">
+    <h2 id="api-heading">API</h2>
+    <p class="muted">Search results are also exposed as JSON for testing and reuse:</p>
+    <pre class="code">GET /api/search?q=clean%20energy&amp;mode=hybrid&amp;page=1
+GET /api/summary/&lt;article_id&gt;
 GET /healthz</pre>
+  </section>
 </section>
 {% endblock %}

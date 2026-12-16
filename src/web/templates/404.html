@@ -1,10 +1,12 @@
 {% extends "base.html" %}
-{% block title %}出错了 · SCUT 英文新闻检索{% endblock %}
+{% block title %}Not found · SCUT News{% endblock %}
 
 {% block content %}
-<div class="empty">
-  <p class="empty-title">{{ message or '页面不存在' }}</p>
-  <p class="muted">你要找的页面可能已经被删除，或者链接里的文章编号不存在。</p>
-  <p><a class="btn" href="{{ url_for('index') }}">回到首页</a></p>
-</div>
+<section class="pane reading-pane">
+  <div class="empty">
+    <h2>{{ message or 'Page not found' }}</h2>
+    <p class="muted">The page you are looking for may have been removed, or the article ID in the link does not exist.</p>
+    <p><a class="source-link" href="{{ url_for('index') }}">Back to home</a></p>
+  </div>
+</section>
 {% endblock %}

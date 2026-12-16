@@ -58,13 +58,13 @@ ALL_MODES = ("hybrid", "bm25", "lsa")
 ALL_SORTS = ("relevance", "date")
 
 MODE_LABELS = {
-    "hybrid": "混合（BM25 0.7 + LSA 0.3）",
-    "bm25": "BM25 关键词",
-    "lsa": "LSA 语义",
+    "hybrid": "Hybrid (BM25 0.7 + LSA 0.3)",
+    "bm25": "BM25 keyword",
+    "lsa": "LSA semantic",
 }
 SORT_LABELS = {
-    "relevance": "相关度",
-    "date": "日期（新→旧）",
+    "relevance": "Relevance",
+    "date": "Latest first",
 }
 
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -254,6 +254,43 @@ def news_category_counts() -> Counter[str]:
         conn.close()
 
 
+def home_stories(limit: int = 10) -> Dict[str, Any]:
+    """首页用：按日期倒序取最近的文章，拆成头条 / 最新 / 更多。
+
+    头条优先挑有配图的一篇；没有配图就退回第一篇。
+    """
+    conn = sqlite3.connect(str(DATABASE_FILE))
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute(
+            "SELECT article_id, title, date, summary, image, content FROM news "
+            "WHERE date IS NOT NULL AND date <> '' "
+            "ORDER BY date DESC, id DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+    finally:
+        conn.close()
+
+    stories = [
+        {
+            "article_id": r["article_id"],
+            "title": r["title"],
+            "date": r["date"],
+            "summary": r["summary"],
+            "image": r["image"],
+            "category": classify_news(r["title"], r["content"]),
+        }
+        for r in rows
+    ]
+    if not stories:
+        return {"feature": None, "latest": [], "more": []}
+
+    feature_index = next((i for i, s in enumerate(stories) if s["image"]), 0)
+    feature = stories[feature_index]
+    rest = [s for i, s in enumerate(stories) if i != feature_index]
+    return {"feature": feature, "latest": rest[:5], "more": rest[5:9]}
+
+
 def _search_context() -> Dict[str, Any]:
     """结果页/接口共用的一份上下文，避免两处逻辑各写一遍。"""
     started = time.perf_counter()
@@ -302,12 +339,20 @@ def _search_context() -> Dict[str, Any]:
 
 @app.route("/")
 def index():
-    """首页：语料概览 + 示例查询。"""
+    """首页：新闻卡片（头条 / 最新 / 更多）+ 示例查询 + 语料概览。"""
+    home = home_stories()
     return render_template(
         "index.html",
         active="home",
         stats=get_engine().stats(),
         modes=MODE_LABELS,
+        feature=home["feature"],
+        latest=home["latest"],
+        more=home["more"],
+        examples=(
+            "clean energy", "international cooperation", "artificial intelligence",
+            "scholarship", "research paper", "Guangzhou campus",
+        ),
     )
 
 

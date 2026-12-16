@@ -1,60 +1,82 @@
 {% extends "base.html" %}
-{% block title %}SCUT 英文新闻检索 · 首页{% endblock %}
+{% block title %}SCUT News · Campus news search{% endblock %}
 
 {% block content %}
-<section class="hero">
-  <h1>检索华南理工大学英文新闻</h1>
-  <p class="hero-sub">
-    语料 {{ stats.articles }} 篇 ·
-    {{ stats.date_min }} ~ {{ stats.date_max }} ·
-    BM25 与 LSA 混合排序
-  </p>
+<section class="home-grid" id="home" aria-label="Campus news">
+  <div class="lead-pane pane">
+    <article class="feature" id="featured">
+      {% if feature %}
+      <a class="story-link feature-link" href="{{ url_for('article_page', article_id=feature.article_id) }}" aria-labelledby="feature-title">
+        {% if feature.image %}
+          <img class="feature-photo" src="{{ feature.image }}" alt="" loading="lazy" onerror="this.hidden=true">
+        {% endif %}
+        <p class="meta">
+          <span class="topic">{{ feature.category }}</span>
+          <time datetime="{{ feature.date or '' }}">{{ feature.date or '—' }}</time>
+        </p>
+        <h1 id="feature-title">{{ feature.title }}</h1>
+      </a>
+      {% else %}
+        <p class="muted">No articles yet. Run the crawler and build_database to fill the corpus.</p>
+      {% endif %}
+    </article>
 
-  <form class="hero-search" action="{{ url_for('search_page') }}" method="get" role="search">
-    <input type="search" name="q" placeholder="输入关键词，例如 research / cooperation / energy"
-           aria-label="搜索新闻" autocomplete="off" autofocus>
-    <button type="submit">搜索</button>
-  </form>
-
-  <div class="chips">
-    <span class="chips-label">试试：</span>
-    {% for example in ['clean energy', 'international cooperation', 'artificial intelligence',
-                       'scholarship', 'research paper', 'Guangzhou campus'] %}
-      <a class="chip" href="{{ url_for('search_page', q=example) }}">{{ example }}</a>
-    {% endfor %}
+    <section class="more" aria-labelledby="more-title">
+      <h2 id="more-title">More stories</h2>
+      <div id="more-list">
+        {% for story in more %}
+          {% if story.image %}
+          <a class="news-row story-link" href="{{ url_for('article_page', article_id=story.article_id) }}">
+            <div>
+              <p class="meta">
+                <span class="topic">{{ story.category }}</span>
+                <time datetime="{{ story.date or '' }}">{{ story.date or '—' }}</time>
+              </p>
+              <h3 class="story-title">{{ story.title }}</h3>
+            </div>
+            <img class="thumbnail" src="{{ story.image }}" alt="" loading="lazy" onerror="this.hidden=true">
+          </a>
+          {% else %}
+          <article class="news-row">
+            <div>
+              <p class="meta">
+                <span class="topic">{{ story.category }}</span>
+                <time datetime="{{ story.date or '' }}">{{ story.date or '—' }}</time>
+              </p>
+              <h3 class="story-title"><a href="{{ url_for('article_page', article_id=story.article_id) }}">{{ story.title }}</a></h3>
+            </div>
+          </article>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
   </div>
+
+  <aside class="latest pane" aria-labelledby="latest-title">
+    <h2 id="latest-title">Latest news</h2>
+    <div id="latest-list">
+      {% for story in latest %}
+      <article class="news-row">
+        <p class="meta">
+          <span class="topic">{{ story.category }}</span>
+          <time datetime="{{ story.date or '' }}">{{ story.date or '—' }}</time>
+        </p>
+        <h3 class="story-title"><a href="{{ url_for('article_page', article_id=story.article_id) }}">{{ story.title }}</a></h3>
+      </article>
+      {% endfor %}
+    </div>
+  </aside>
 </section>
 
-<section class="cards">
-  <div class="card">
-    <div class="card-value">{{ stats.articles }}</div>
-    <div class="card-label">文章总数</div>
-  </div>
-  <div class="card">
-    <div class="card-value">{{ stats.date_max }}</div>
-    <div class="card-label">最新一篇</div>
-  </div>
-  <div class="card">
-    <div class="card-value">{{ '3 种' if stats.lsa_enabled else '1 种' }}</div>
-    <div class="card-label">检索模式</div>
-  </div>
-  <div class="card">
-    <div class="card-value">{{ stats.hybrid_weights[0] }} / {{ stats.hybrid_weights[1] }}</div>
-    <div class="card-label">混合权重 BM25 / LSA</div>
-  </div>
-</section>
-
-<section class="panel">
-  <h2>系统是怎么跑起来的</h2>
-  <ol class="pipeline">
-    <li><strong>采集</strong><span>crawler.py 抓取 50 篇新闻及原始 HTML</span></li>
-    <li><strong>清洗</strong><span>build_database.py 去标签、还原实体、写入 SQLite</span></li>
-    <li><strong>索引</strong><span>search.py 建 BM25 词表与 LSA 潜在语义空间</span></li>
-    <li><strong>检索</strong><span>混合打分排序，返回片段与高亮词</span></li>
-  </ol>
-</section>
+<div class="home-foot">
+  <span class="chips-label">Try:</span>
+  {% for example in examples %}
+    <a class="chip" href="{{ url_for('search_page', q=example) }}">{{ example }}</a>
+  {% endfor %}
+  <span class="corpus-note">{{ stats.articles }} articles · {{ stats.date_min }} ~ {{ stats.date_max }}</span>
+</div>
 
 {% if not stats.lsa_enabled %}
-  <p class="notice">提示：未检测到 scikit-learn，当前已降级为纯 BM25 检索。</p>
+  <p class="notice">scikit-learn is not available — search currently falls back to BM25 only.</p>
 {% endif %}
 {% endblock %}
