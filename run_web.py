@@ -97,10 +97,11 @@ def main() -> int:
     _say(f"  corpus : {info['articles']} articles  ({info['date_min']} ~ {info['date_max']})")
     _say(f"  LSA    : {lsa}")
     _say(f"  url    : http://127.0.0.1:{port}")
+    _say(f"  LAN    : http://<本机局域网IP>:{port}  (监听 0.0.0.0)")
     _say("  stop   : Ctrl+C")
     _say("=" * 64)
 
-    app.run(host="127.0.0.1", port=port, debug=False)
+    app.run(host="0.0.0.0", port=port, debug=False)
     return 0
 
 

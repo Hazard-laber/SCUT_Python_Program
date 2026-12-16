@@ -52,6 +52,9 @@ python run_web.py 8000       # 换端口
 
 浏览器打开 <http://127.0.0.1:5000>。
 
+> 局域网访问：服务监听 `0.0.0.0`，同一网络里的设备打开 `http://<本机局域网IP>:5000`
+> （`ipconfig` 查 WLAN 的 IPv4 地址）。校园网若开启客户端隔离，改用手机热点 / 隧道。
+
 可选：从零重建数据（需要联网）
 
 ```powershell
@@ -335,4 +338,5 @@ CREATE INDEX IF NOT EXISTS idx_news_title ON news(title);
 | 爬虫报 `SSLV3_ALERT_HANDSHAKE_FAILURE` | 学校站点用老加密套件；若本机开着系统代理，先 ` $env:NO_PROXY = "www.scut.edu.cn" ` 再运行 |
 | 数据库 119 条，比 news.json 少 1 条 | `c640a58673` 正文为空，入库时按规则跳过，属正常行为 |
 | 抓完新文章但搜不到 | 重跑 `python src/build_database.py` 重建数据库 |
+| 同学打不开 `http://<本机IP>:5000` | 确认已重启（监听 0.0.0.0）、Windows 防火墙允许 python.exe；校园网可能有客户端隔离，改用手机热点或 cloudflared/Pinggy 隧道 |
 | 页面样式不对 | 强制刷新（Ctrl+F5）；确认 `templates/`、`static/` 与 `app.py` 同层 |
