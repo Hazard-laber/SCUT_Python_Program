@@ -39,7 +39,7 @@ from markupsafe import Markup, escape
 
 from src.news_categories import classify_news
 from src.query_understanding import beijing_today, merge_date_filters, parse_query, suggest_query
-from src.search import DATABASE_FILE, get_engine, tokenize
+from src.search import date_query, lexical_weight, DATABASE_FILE, get_engine, tokenize
 from src.summarize import get_summary_cache, split_sentences
 
 # ============================================================
@@ -353,11 +353,14 @@ def _search_context() -> Dict[str, Any]:
     )
     page = _pick_int(request.args.get("page"), 1)
 
+    browse = date_query(parsed)
+    if browse:
+        sort = "date"
     if date_conflict:
         rows = []
     else:
         rows = run_search(
-            parsed.keywords, mode=mode, sort=sort,
+            query if browse else parsed.keywords, mode=mode, sort=sort,
             date_from=date_from, date_to=date_to,
             exclude=parsed.excludes, prefer_recent=parsed.prefer_recent,
         )
@@ -371,7 +374,7 @@ def _search_context() -> Dict[str, Any]:
     summaries = summaries_for_articles([row["article_id"] for row in chunk])
 
     suggestion = None
-    if query and not date_conflict and (not total or not any(r["score_bm25"] for r in rows)):
+    if query and not browse and not date_conflict and (not total or not any(r["score_bm25"] for r in rows)):
         suggestion = suggest_query(query, get_engine().spelling_words())
 
     # Query terms that never occur in the corpus (helps tell "no such news"
@@ -391,6 +394,8 @@ def _search_context() -> Dict[str, Any]:
         "date_from": date_from or "",
         "date_to": date_to or "",
         "date_conflict": date_conflict,
+        "browse": browse,
+        "query_weight": lexical_weight(parsed.base),
         "excluded": parsed.excludes,
         "suggestion": suggestion,
         "missing_terms": missing_terms,
@@ -481,9 +486,10 @@ def api_search():
     return jsonify(
         query=ctx["q"],
         suggestion=ctx["suggestion"],
+        date_only=ctx["browse"],
         empty_reason=None if items else (
             "date_conflict" if ctx["date_conflict"] else
-            "no_search_terms" if not tokenize(parse_query(ctx["q"]).base) else
+            "no_search_terms" if not ctx["browse"] and not tokenize(parse_query(ctx["q"]).base) else
             "no_match_in_range" if ctx["date_from"] or ctx["date_to"] else "no_match"),
         date_conflict=ctx["date_conflict"],
         mode=ctx["mode"],

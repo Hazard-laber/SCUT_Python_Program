@@ -47,6 +47,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DATABASE_FILE = Path(os.environ.get("SCUT_NEWS_DB", ROOT / "data/scut_news.db")).expanduser().resolve()
 MODES = ("hybrid", "bm25", "lsa", "sbert")
 LEXICAL_WEIGHT = 0.30
+KEYWORD_WEIGHT = 0.70
+PHRASE_WEIGHT = 0.50
 HYBRID_WEIGHTS = (0.7, 0.3)
 TOKEN_RE = re.compile(r"[a-z]+(?:'[a-z]+)?|[0-9]+(?:\.[0-9]+)?")
 STOP_WORDS = frozenset("""
@@ -129,6 +131,21 @@ def tokenize(text: str) -> list[str]:
     if not text.isascii():
         text = "".join(ch for ch in text if not unicodedata.combining(ch))
     return [_lemma(m.group()) for m in TOKEN_RE.finditer(text) if m.group() not in STOP_WORDS]
+
+
+def lexical_weight(text):
+    """Prefer literal matches for short searches, meaning for questions."""
+    count = len(set(tokenize(text)))
+    if re.search(r"^\s*(who|what|which|where|why|when|how|can|did|does)\b", text, re.I):
+        return LEXICAL_WEIGHT
+    if count == 1:
+        return KEYWORD_WEIGHT
+    return PHRASE_WEIGHT if count <= 3 else LEXICAL_WEIGHT
+
+
+def date_query(parsed):
+    return bool(parsed.date_from or parsed.date_to) and not tokenize(parsed.base) and not re.search(
+        r"[^\x00-\x7f]", parsed.base)
 
 
 def _valid_date(value) -> str | None:
@@ -451,7 +468,7 @@ class SearchEngine:
         date_from, date_to, conflict = merge_date_filters(date_from, date_to, parsed.date_from, parsed.date_to)
         terms = set(tokenize(query))
         n = len(state.articles)
-        if conflict or not terms or top_k <= 0 or not n:
+        if conflict or (not terms and not date_query(parsed)) or top_k <= 0 or not n:
             return []
         phrases = set(exclude or ()) | set(parsed.excludes)
         patterns = [re.compile(r"\b" + r"\s+".join(map(re.escape, p.split())) + r"\b", re.I)
@@ -462,6 +479,14 @@ class SearchEngine:
                    and not any(rx.search(d.title + "\n" + d.content) for rx in patterns)]
         if not allowed:
             return []
+
+        if not terms:
+            # A calendar range is a browse request, not a similarity search.
+            docs = sorted((state.articles[i] for i in allowed),
+                          key=lambda d: (d.date or "", d.article_id), reverse=True)
+            return [SearchResult(rank, d.article_id, d.title, d.date, d.url, d.summary,
+                                 d.content[:180], [], 0.0, 0.0, 0.0)
+                    for rank, d in enumerate(docs[:top_k], 1)]
 
         def lexical_scores(words):
             values = np.zeros(n)
@@ -477,6 +502,10 @@ class SearchEngine:
         returning = ("donate", "donated") in groups
         if returning:
             terms -= {"gave", "handed", "back", "pair", "two"}
+        # Keep full literal matches regardless of the strongest hit's score.
+        literal = set(allowed)
+        for term in terms:
+            literal.intersection_update(state.postings.get(term, {}))
         bm25 = lexical_scores(terms)
         for group in groups:
             extra = [lexical_scores(set(tokenize(alt)) - terms) for alt in group]
@@ -502,19 +531,19 @@ class SearchEngine:
         generic = {"university", "campus", "visit", "student", "report", "school", "research"}
         specific = terms - generic
         semantic_floor = 0.46 if len(terms) == 1 else 0.40
-        if len(specific) >= 2 and not any(t in state.postings for t in specific):
+        if specific and not any(t in state.postings for t in specific) and terms & generic:
             if dense is None:
                 return []
             best = sorted(dense[allowed], reverse=True)
             # A clear winner can supply evidence for a short paraphrase
             # even if its absolute cosine is modest.
             separated = len(best) > 1 and best[0] - best[1] >= 0.12
-            semantic_floor = 0.50 if terms & generic else (0.33 if separated else 0.43)
+            semantic_floor = 0.50 if not separated else 0.40
             if best[0] < semantic_floor:
                 return []
         if mode == "bm25" or (dense is None and state.vectors is None):
             scores = bm25
-            floor = max(0.5, peak * 0.18)
+            floor = peak * 0.08
         elif mode == "lsa":
             scores = lsa
             floor = max(0.22, max(lsa[allowed]) * (0.90 if len(terms) == 1 else 0.48))
@@ -523,22 +552,27 @@ class SearchEngine:
             floor = 0.16
         elif mode == "sbert":
             scores = dense
-            floor = max(0.32, max(dense[allowed]) * 0.67)
+            floor = max(0.29, max(dense[allowed]) * 0.58)
         else:
-            scores = LEXICAL_WEIGHT * lexical + (1-LEXICAL_WEIGHT) * dense
-            floor = max(0.24, max(scores[allowed]) * 0.49)
-            if not peak:
-                floor = (1-LEXICAL_WEIGHT) * max(semantic_floor, max(dense[allowed]) * 0.8)
+            weight = lexical_weight(query)
+            scores = weight * lexical + (1-weight) * dense
+            # Rank weaker matches lower instead of deleting them. Require
+            # independent semantic evidence when no query term matched.
+            floor = 0.14
+            if peak:
+                scores[(bm25 == 0) & (dense < 0.39)] = 0
             else:
-                scores[(dense < 0.12) & (lexical < 0.95)] = 0
-                if len(terms) == 1:
-                    scores[(lexical == 0) & (dense < 0.50)] = 0
+                best = sorted(dense[allowed], reverse=True)
+                separated = len(best) > 1 and best[0] - best[1] >= 0.12
+                floor = (1-weight) * max(0.33 if separated else semantic_floor, best[0] * 0.70)
 
         if terms == {"ai"} or terms == {"artificial", "intelligence"}:
             acronym = re.compile(r"\b(?:ai|artificial\s+intelligence)\b", re.I)
-            allowed = [i for i in allowed if acronym.search(
-                state.articles[i].title + " " + state.articles[i].content)]
-        scored = [(float(scores[i]), i) for i in allowed if scores[i] >= floor]
+            literal = {i for i in allowed if acronym.search(
+                state.articles[i].title + " " + state.articles[i].content)}
+            allowed = [i for i in allowed if i in literal]
+        scored = [(float(scores[i]), i) for i in allowed if scores[i] > 0 and (
+            scores[i] >= floor or (mode in ("hybrid", "bm25") and i in literal))]
         # Dates and IDs only break exact relevance ties; no hidden recency boost.
         scored.sort(key=lambda item: state.articles[item[1]].article_id)
         scored.sort(key=lambda item: state.articles[item[1]].date or "", reverse=True)

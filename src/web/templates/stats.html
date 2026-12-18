@@ -72,7 +72,7 @@
       <tbody>
         <tr>
           <td>Hybrid</td>
-          <td>{{ mode_labels.hybrid }}</td>
+          <td>{% if stats.sbert_enabled %}Adaptive weighting · BM25 + Sentence-BERT{% else %}{{ mode_labels.hybrid }}{% endif %}</td>
           <td>Everyday searches combining keywords and context</td>
         </tr>
         <tr>
@@ -87,9 +87,12 @@
         </tr>
       </tbody>
     </table>
+    {% if stats.sbert_enabled %}
+    <p class="muted">Single keyword: 70% BM25 + 30% Sentence-BERT · Short phrases: 50% each · Questions and longer searches: 30% BM25 + 70% Sentence-BERT.</p>
+    {% endif %}
     {% if show_benchmark %}
     <p class="muted">Reference evaluation · Recall@5 on 22 answerable questions in the 119-article benchmark:
-      Hybrid 89.72% · BM25 88.81% · Sentence-BERT 82.14%.</p>
+      Hybrid 90.63% · BM25 88.81% · Sentence-BERT 85.32%.</p>
     {% endif %}
   </section>
 

@@ -9,13 +9,14 @@
       <h1 id="results-title" tabindex="-1">Search results</h1>
       {% if q %}
         <p id="result-count" class="muted" role="status">“{{ q }}” · {{ total }} result{{ 's' if total != 1 else '' }} · page {{ page }} / {{ pages }} · {{ elapsed_ms }} ms</p>
+        {% if browse %}<p class="muted">Published in this period · newest first</p>{% endif %}
         {% if excluded %}<p class="muted">Excluded: {{ excluded|join(' · ') }}</p>{% endif %}
         {% if missing_terms and not total %}<p class="muted">No exact word matches for: {{ missing_terms|join(', ') }}</p>{% endif %}
       {% else %}
         <p id="result-count" class="muted" role="status">Type a keyword in the search box above.</p>
       {% endif %}
     </div>
-    {% if q %}
+    {% if q and not browse %}
     <form class="sort" method="get" action="{{ url_for('search_page') }}">
       <input type="hidden" name="q" value="{{ q }}">
       <input type="hidden" name="mode" value="{{ mode }}">
@@ -34,6 +35,7 @@
 
   {% if q %}
   <div class="filters">
+    {% if not browse %}
     <div class="tabs" role="tablist" aria-label="Retrieval mode">
       {% for key, label in mode_labels.items() %}
         {% if key == 'sbert' and not retrieval.sbert_enabled %}
@@ -43,11 +45,12 @@
            class="tab {% if mode == key %}active{% endif %}"
            href="{{ url_for('search_page', q=q, mode=key, sort=sort,
                             date_from=date_from or None, date_to=date_to or None) }}"
-           title="{{ label }}">{{ {'hybrid': 'Hybrid · keywords + meaning', 'bm25': 'BM25 · keywords only', 'sbert': 'Sentence-BERT · meaning only'}[key] }}</a>
+           title="{{ ('%.0f%% BM25 + %.0f%% Sentence-BERT'|format(query_weight*100, (1-query_weight)*100)) if key == 'hybrid' and retrieval.sbert_enabled else label }}">{{ {'hybrid': 'Hybrid · keywords + meaning', 'bm25': 'BM25 · keywords only', 'sbert': 'Sentence-BERT · meaning only'}[key] }}</a>
         {% endif %}
       {% endfor %}
     </div>
 
+    {% endif %}
     <form class="date-filter" action="{{ url_for('search_page') }}" method="get">
       <input type="hidden" name="q" value="{{ q }}">
       <input type="hidden" name="mode" value="{{ mode }}">
@@ -89,11 +92,13 @@
       </p>
       {% endif %}
       <p class="meta result-foot">
+        {% if not browse %}
         <span>{{ {'hybrid':'Hybrid', 'bm25':'BM25', 'sbert':'Sentence-BERT'}[mode] }} score {{ '%.3f'|format(item.score) }}</span>
         {% if mode == 'hybrid' and semantic_name %}
         <span class="score-sub" title="Raw keyword score and cosine similarity before weighting">
           BM25 {{ '%.2f'|format(item.score_bm25) }} · {{ semantic_name }} {{ '%.3f'|format(item.score_sbert if retrieval.sbert_enabled else item.score_lsa) }}
         </span>
+        {% endif %}
         {% endif %}
         <a href="{{ item.url }}" target="_blank" rel="noopener">Original ↗</a>
       </p>
@@ -137,8 +142,12 @@
     <p class="muted">The date mentioned in your question does not overlap with the selected date filter
       ({{ date_from or 'open' }} ~ {{ date_to or 'open' }}).</p>
     {% else %}
+    {% if browse %}
+    <h2>No stories published in this period</h2>
+    {% else %}
     <h2>No matching stories</h2>
     <p class="muted">Nothing matched “{{ q }}”. Try a shorter or more common keyword such as research or energy, or switch the retrieval mode.</p>
+    {% endif %}
     {% if suggestion %}
     <p class="muted">Did you mean <a class="back" href="{{ url_for('search_page', q=suggestion, mode=mode, sort=sort,
                                                   date_from=date_from or None, date_to=date_to or None) }}">{{ suggestion }}</a>?</p>

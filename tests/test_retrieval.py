@@ -20,6 +20,41 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         return response.get_json()
 
+    def test_calendar_browse(self):
+        docs = self.engine._snapshot.articles
+        for query, prefix in [('2025', '2025'), ('news in 2025', '2025'),
+                              ('November 2026', '2026-11'), ('2027', '2027')]:
+            expected = {d.article_id for d in docs if d.date and d.date.startswith(prefix)}
+            for mode in ('hybrid', 'bm25', 'sbert'):
+                first = self.api(query, mode=mode)
+                self.assertTrue(first['date_only'])
+                rows = list(first['results'])
+                for page in range(2, first['pages'] + 1):
+                    rows.extend(self.api(query, mode=mode, page=page)['results'])
+                self.assertEqual(len(rows), len(expected))
+                self.assertEqual({r['article_id'] for r in rows}, expected)
+                dates = [r['date'] for r in rows]
+                self.assertEqual(dates, sorted(dates, reverse=True))
+        self.assertEqual(self.api('2027')['empty_reason'], 'no_match_in_range')
+        self.assertEqual(self.api('2025', date_from='2026-01-01')['total'], 0)
+        self.assertEqual(self.api('')['total'], 0)
+        page = self.client.get('/search?q=2025').get_data(as_text=True)
+        self.assertIn('newest first', page)
+        self.assertNotIn('Hybrid score', page)
+        self.assertNotIn('No matching stories', page)
+
+    def test_keyword_coverage(self):
+        import re
+        for q, pattern in [('AI', r'\bAI\b|artificial intelligence'),
+                           ('research', r'\bresearch\b'),
+                           ('research paper', r'(?s)(?=.*\bresearch\b)(?=.*\bpapers?\b)')]:
+            expected = {d.article_id for d in self.engine._snapshot.articles
+                        if re.search(pattern, d.title + ' ' + d.content, re.I)}
+            for mode in ('hybrid', 'bm25'):
+                ids = {r.article_id for r in self.engine.search(q, 119, mode)}
+                self.assertTrue(expected)
+                self.assertFalse(expected - ids)
+
     def test_dates(self):
         for q in ('2025 AI', 'AI news for 2025', 'AI in 2025', 'AI during 2025'):
             result = self.api(q)
