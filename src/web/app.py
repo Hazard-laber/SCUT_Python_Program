@@ -9,7 +9,7 @@
 
 它不负责：
     采集清洗  → src/crawler.py、src/build_database.py
-    打分算法  → src/search.py（BM25 + LSA 混合）
+    打分算法  → src/search.py（BM25 + Sentence-BERT 混合）
     样式布局  → templates/ 与 static/
 
 对外路由：
@@ -56,13 +56,13 @@ MAX_SCAN = 500               # 一次从检索层取多少条（语料只有 50 
 MAX_QUERY_LEN = 120          # 查询词最长多少字符，超长直接截断
 MAX_PAGES_SHOWN = 7          # 分页条最多显示几个页码
 
-ALL_MODES = ("hybrid", "bm25", "lsa")
+ALL_MODES = ("hybrid", "bm25", "sbert")
 ALL_SORTS = ("relevance", "date")
 
 MODE_LABELS = {
     "hybrid": "Hybrid: keyword matching + semantic similarity",
     "bm25": "BM25: keyword matching only",
-    "lsa": "LSA: semantic similarity only",
+    "sbert": "Sentence-BERT: compare the meaning of your query with headlines and article passages",
 }
 SORT_LABELS = {
     "relevance": "Relevance",
@@ -341,8 +341,10 @@ def _search_context() -> Dict[str, Any]:
 
     query = _clean_query(request.args.get("q"))
     parsed = parse_query(query)
-    modes = ALL_MODES + ("sbert",) if request.path == "/api/search" else ALL_MODES
+    modes = ALL_MODES + ("lsa",) if request.path == "/api/search" else ALL_MODES
     mode = _pick(request.args.get("mode"), modes, "hybrid")
+    if request.path == "/search" and mode == "sbert" and not get_engine().stats()["sbert_enabled"]:
+        mode = "hybrid"
     sort = _pick(request.args.get("sort"), ALL_SORTS, "relevance")
     date_from = _clean_date(request.args.get("date_from"))
     date_to = _clean_date(request.args.get("date_to"))
@@ -401,7 +403,6 @@ def _search_context() -> Dict[str, Any]:
         "pages": pages,
         "page_items": _page_items(page, pages),
         "elapsed_ms": elapsed_ms,
-        "mode_labels": MODE_LABELS,
         "sort_labels": SORT_LABELS,
         "per_page": PER_PAGE,
     }
@@ -411,6 +412,24 @@ def _search_context() -> Dict[str, Any]:
 # 四、路由
 # ============================================================
 
+@app.context_processor
+def retrieval_display():
+    info = get_engine().stats()
+    enabled = info["sbert_enabled"]
+    semantic = "Sentence-BERT" if enabled else ("LSA" if info["lsa_enabled"] else None)
+    labels = MODE_LABELS.copy()
+    if semantic:
+        weights = info["hybrid_weights"]
+        labels["hybrid"] = f"{weights[0]:.0%} BM25 + {weights[1]:.0%} {semantic}"
+    else:
+        labels["hybrid"] = "BM25 only"
+    # Fixed reference run, only valid for the evaluated corpus and weights.
+    benchmark = (enabled and info["hybrid_weights"] == [0.3, 0.7] and
+                 info["corpus_sha256"] == "cc2c707d041f589c89f8857aea9145d241aadc2d1af0f0fb63ddd341b3f48970")
+    return dict(retrieval=info, semantic_name=semantic, mode_labels=labels,
+                show_benchmark=benchmark)
+
+
 @app.route("/")
 def index():
     """首页：新闻卡片（头条 / 最新 / 更多）+ 示例查询 + 语料概览。"""
@@ -419,7 +438,6 @@ def index():
         "index.html",
         active="home",
         stats=get_engine().stats(),
-        modes=MODE_LABELS,
         feature=home["feature"],
         latest=home["latest"],
         more=home["more"],
@@ -546,7 +564,6 @@ def stats_page():
         months=months,
         categories=category_counts.most_common(),
         category_total=sum(category_counts.values()),
-        modes=MODE_LABELS,
         per_page=PER_PAGE,
     )
 

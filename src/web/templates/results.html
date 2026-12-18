@@ -8,9 +8,9 @@
       <a class="back" href="{{ url_for('index') }}">Browse news</a>
       <h1 id="results-title" tabindex="-1">Search results</h1>
       {% if q %}
-        <p id="result-count" class="muted" role="status">“{{ q }}” · {{ total }} results · page {{ page }} / {{ pages }} · {{ elapsed_ms }} ms</p>
+        <p id="result-count" class="muted" role="status">“{{ q }}” · {{ total }} result{{ 's' if total != 1 else '' }} · page {{ page }} / {{ pages }} · {{ elapsed_ms }} ms</p>
         {% if excluded %}<p class="muted">Excluded: {{ excluded|join(' · ') }}</p>{% endif %}
-        {% if missing_terms %}<p class="muted">Not found in the news corpus: {{ missing_terms|join(', ') }}</p>{% endif %}
+        {% if missing_terms and not total %}<p class="muted">No exact word matches for: {{ missing_terms|join(', ') }}</p>{% endif %}
       {% else %}
         <p id="result-count" class="muted" role="status">Type a keyword in the search box above.</p>
       {% endif %}
@@ -36,11 +36,15 @@
   <div class="filters">
     <div class="tabs" role="tablist" aria-label="Retrieval mode">
       {% for key, label in mode_labels.items() %}
+        {% if key == 'sbert' and not retrieval.sbert_enabled %}
+        <span class="tab" role="tab" aria-selected="false" aria-disabled="true">Sentence-BERT · unavailable</span>
+        {% else %}
         <a role="tab" aria-selected="{{ 'true' if mode == key else 'false' }}"
            class="tab {% if mode == key %}active{% endif %}"
            href="{{ url_for('search_page', q=q, mode=key, sort=sort,
                             date_from=date_from or None, date_to=date_to or None) }}"
-           title="{{ label }}">{{ {'hybrid': 'Hybrid · keywords + meaning', 'bm25': 'BM25 · keywords only', 'lsa': 'LSA · meaning only'}[key] }}</a>
+           title="{{ label }}">{{ {'hybrid': 'Hybrid · keywords + meaning', 'bm25': 'BM25 · keywords only', 'sbert': 'Sentence-BERT · meaning only'}[key] }}</a>
+        {% endif %}
       {% endfor %}
     </div>
 
@@ -75,7 +79,7 @@
       </p>
       <h2 class="story-title">
         <a href="{{ url_for('article_page', article_id=item.article_id, q=q, mode=mode,
-                            sort=sort, page=page) }}">{{ item.title or '(untitled)' }}</a>
+                            sort=sort, page=page, date_from=date_from or None, date_to=date_to or None) }}">{{ item.title or '(untitled)' }}</a>
       </h2>
       <p class="snippet">{{ item.snippet_html }}</p>
       {% set auto = summaries.get(item.article_id) %}
@@ -85,8 +89,12 @@
       </p>
       {% endif %}
       <p class="meta result-foot">
-        <span>score {{ '%.3f'|format(item.score) }}</span>
-        <span class="score-sub">BM25 {{ '%.2f'|format(item.score_bm25) }} · LSA {{ '%.3f'|format(item.score_lsa) }}</span>
+        <span>{{ {'hybrid':'Hybrid', 'bm25':'BM25', 'sbert':'Sentence-BERT'}[mode] }} score {{ '%.3f'|format(item.score) }}</span>
+        {% if mode == 'hybrid' and semantic_name %}
+        <span class="score-sub" title="Raw keyword score and cosine similarity before weighting">
+          BM25 {{ '%.2f'|format(item.score_bm25) }} · {{ semantic_name }} {{ '%.3f'|format(item.score_sbert if retrieval.sbert_enabled else item.score_lsa) }}
+        </span>
+        {% endif %}
         <a href="{{ item.url }}" target="_blank" rel="noopener">Original ↗</a>
       </p>
     </article>

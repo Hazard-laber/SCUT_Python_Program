@@ -81,6 +81,31 @@ class RetrievalTests(unittest.TestCase):
             self.assertFalse(engine.stats()['sbert_enabled'])
             self.assertTrue(engine.search('research'))
 
+    def test_web_modes(self):
+        from bs4 import BeautifulSoup
+        if not self.engine.stats()['sbert_enabled']:
+            self.skipTest('run python -m src.semantic first')
+        def page(url):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            return BeautifulSoup(response.data, 'html.parser')
+        doc = page('/search?q=research&date_from=2024-01-01')
+        self.assertNotIn('LSA', doc.get_text())
+        self.assertIn('Sentence-BERT', doc.select_one('.score-sub').get_text())
+        tabs = doc.select('a.tab')
+        self.assertEqual(len(tabs), 3)
+        for tab, key in zip(tabs, ('hybrid', 'bm25', 'sbert')):
+            self.assertIn('mode='+key, tab['href'])
+            view = page(tab['href'])
+            self.assertIn('mode='+key, view.select_one('.tab.active')['href'])
+            article = view.select_one('.story-title a')['href']
+            self.assertIn('mode='+key, article)
+            self.assertIn('date_from=2024-01-01', article)
+            for link in view.select('a.page-btn'):
+                self.assertIn('mode='+key, link['href'])
+        self.assertIn('30% BM25 + 70% Sentence-BERT', page('/stats').get_text())
+        self.assertEqual(self.api('research', mode='lsa')['mode'], 'lsa')
+
     def test_routes(self):
         for path in ('/', '/search?q=research', '/stats', '/article/c640a61024', '/healthz'):
             self.assertEqual(self.client.get(path).status_code, 200)

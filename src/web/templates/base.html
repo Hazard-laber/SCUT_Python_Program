@@ -31,13 +31,16 @@
       </header>
 
       <main id="content" tabindex="-1">
+        {% if not retrieval.sbert_enabled %}
+        <p class="notice">Sentence-BERT is unavailable. Default search uses {{ mode_labels.hybrid }}.</p>
+        {% endif %}
         {% block content %}{% endblock %}
       </main>
 
       <footer class="site-foot">
         <span>Information Processing course project</span>
         <span>Data: <a href="https://www.scut.edu.cn/en/Newsw/list.htm" target="_blank" rel="noopener">SCUT English News</a></span>
-        <span>BM25 + LSA hybrid retrieval</span>
+        <span>{% if mode|default('hybrid', true) == 'bm25' %}BM25 keyword search{% elif mode|default('') == 'sbert' and retrieval.sbert_enabled %}Sentence-BERT semantic search{% elif semantic_name %}BM25 + {{ semantic_name }} hybrid retrieval{% else %}BM25 keyword search{% endif %}</span>
       </footer>
     </div>
   </div>

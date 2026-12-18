@@ -75,8 +75,4 @@
   {% endfor %}
   <span class="corpus-note">{{ stats.articles }} articles · {{ stats.date_min }} ~ {{ stats.date_max }}</span>
 </div>
-
-{% if not stats.lsa_enabled %}
-  <p class="notice">scikit-learn is not available — search currently falls back to BM25 only.</p>
-{% endif %}
 {% endblock %}
