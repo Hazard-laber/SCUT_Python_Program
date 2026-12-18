@@ -34,7 +34,7 @@ def beijing_today():
     return datetime.now(timezone(timedelta(hours=8))).date()
 
 
-_RECENCY_RE = re.compile(r"\b(?:latest|recent|newest|most\s+recent)\b", re.I)
+_RECENCY_RE = re.compile(r"\b(?:most\s+recent|latest|recently(?:\s+published)?|recent|newest|lately|up[- ]to[- ]date)\b", re.I)
 _NEGATION_RE = re.compile(r"\b(?:without|excluding|except(?:\s+for)?|unrelated\s+to|other\s+than|(?:that\s+)?(?:does\s+|do\s+)?not(?!\s+only\b)(?:\s+(?:involv(?:e|ing)|include|including|related\s+to|about))?)\s+([^,.;?!]+)", re.I)
 _MONTH_RE = re.compile(r"\b(" + "|".join(MONTHS) + r")\s+((?:19|20)\d{2})\b", re.I)
 _IN_YEAR_RE = re.compile(r"\b(?:in|from|during|for)\s+((?:19|20)\d{2})\b", re.I)

@@ -30,7 +30,7 @@ import re
 import sqlite3
 import time
 from collections import Counter
-from datetime import date as _date
+
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -152,7 +152,6 @@ def run_search(
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
     exclude: Optional[Sequence[str]] = None,
-    prefer_recent: bool = False,
 ) -> List[Dict[str, Any]]:
     """调用检索模块并把结果整理成"可以直接渲染"的字典列表。
 
@@ -170,37 +169,7 @@ def run_search(
 
     if sort == "date":
         rows.sort(key=lambda r: (r.get("date") or "", r.get("score", 0)), reverse=True)
-    else:
-        rows.sort(key=lambda r: r.get("score", 0), reverse=True)
-        if prefer_recent:
-            _apply_recency_boost(rows)
     return rows
-
-
-def _apply_recency_boost(rows: List[Dict[str, Any]]) -> None:
-    """Query says 'latest/recent': trade a little relevance for freshness.
-
-    score = 0.7 * relevance_normalised + 0.3 * 2 ** (-age_days / 90).
-    Only applied when the user did not explicitly sort by date.
-    """
-    if not rows:
-        return
-    today = beijing_today()
-    top = max((r.get("score") or 0.0) for r in rows) or 1.0
-    for row in rows:
-        relevance = (row.get("score") or 0.0) / top
-        freshness = 0.0
-        if row.get("date"):
-            try:
-                age = (today - _date.fromisoformat(row["date"])).days
-            except ValueError:
-                age = None
-            if age is not None and age >= 0:
-                freshness = 2 ** (-age / 90)
-        row["score"] = round(0.7 * relevance + 0.3 * freshness, 6)
-    rows.sort(key=lambda r: r.get("score", 0), reverse=True)
-    for index, row in enumerate(rows, 1):
-        row["rank"] = index
 
 
 def paginate(rows: List[Dict[str, Any]], page: int) -> Tuple[List[Dict[str, Any]], int, int, int]:
@@ -354,15 +323,15 @@ def _search_context() -> Dict[str, Any]:
     page = _pick_int(request.args.get("page"), 1)
 
     browse = date_query(parsed)
-    if browse:
+    if browse or parsed.prefer_recent:
         sort = "date"
     if date_conflict:
         rows = []
     else:
         rows = run_search(
-            query if browse else parsed.keywords, mode=mode, sort=sort,
+            query, mode=mode, sort=sort,
             date_from=date_from, date_to=date_to,
-            exclude=parsed.excludes, prefer_recent=parsed.prefer_recent,
+            exclude=parsed.excludes,
         )
     chunk, total, page, pages = paginate(rows, page)
     categories = categories_for_articles([row["article_id"] for row in chunk])
@@ -395,6 +364,7 @@ def _search_context() -> Dict[str, Any]:
         "date_to": date_to or "",
         "date_conflict": date_conflict,
         "browse": browse,
+        "prefer_recent": parsed.prefer_recent,
         "query_weight": lexical_weight(parsed.base),
         "excluded": parsed.excludes,
         "suggestion": suggestion,

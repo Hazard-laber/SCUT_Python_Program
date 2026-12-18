@@ -20,6 +20,18 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         return response.get_json()
 
+    def test_recency(self):
+        for q in ('latest news', 'recent international cooperation',
+                  'recently published news about artificial intelligence',
+                  'What are the latest research achievements at SCUT?'):
+            data = self.api(q, sort='relevance')
+            self.assertEqual(data['sort'], 'date')
+            dates = [r['date'] for r in data['results']]
+            self.assertGreater(len(dates), 1)
+            self.assertEqual(dates, sorted(dates, reverse=True))
+            self.assertEqual(dates, [r.date for r in self.engine.search(q, len(dates))])
+            self.assertIn('newest first', self.client.get('/search', query_string={'q': q}).get_data(as_text=True))
+
     def test_calendar_browse(self):
         docs = self.engine._snapshot.articles
         for query, prefix in [('2025', '2025'), ('news in 2025', '2025'),

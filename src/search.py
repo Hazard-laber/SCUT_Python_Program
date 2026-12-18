@@ -133,6 +133,28 @@ def tokenize(text: str) -> list[str]:
     return [_lemma(m.group()) for m in TOKEN_RE.finditer(text) if m.group() not in STOP_WORDS]
 
 
+# Normalize related forms only for passage coverage, preserving BM25 statistics.
+_CONCEPT = {word: family[0] for family in (
+    ("robot", "robotic", "robotics"), ("monitor", "monitoring", "monitored"),
+    ("water", "aquatic"), ("cooperation", "collaboration", "cooperate", "collaborate"),
+    ("visit", "visited", "visiting"), ("award", "awarded"),
+    ("research", "researcher"), ("predict", "prediction", "predicting"),
+) for word in family}
+
+
+def concepts(words):
+    return {_CONCEPT.get(w, w) for w in words}
+
+
+def passage_coverage(doc, wanted):
+    """Reward multiple concepts occurring together, especially in the headline."""
+    words = tokenize(doc.content)
+    hits = max((len(wanted & concepts(words[j:j+32]))
+                for j in range(0, len(words), 16)), default=0)
+    title = len(wanted & concepts(tokenize(doc.title)))
+    return (0.8 * max(hits, title) + 0.2 * title) / len(wanted)
+
+
 def lexical_weight(text):
     """Prefer literal matches for short searches, meaning for questions."""
     count = len(set(tokenize(text)))
@@ -144,7 +166,7 @@ def lexical_weight(text):
 
 
 def date_query(parsed):
-    return bool(parsed.date_from or parsed.date_to) and not tokenize(parsed.base) and not re.search(
+    return bool(parsed.date_from or parsed.date_to or parsed.prefer_recent) and not tokenize(parsed.base) and not re.search(
         r"[^\x00-\x7f]", parsed.base)
 
 
@@ -555,6 +577,9 @@ class SearchEngine:
             floor = max(0.29, max(dense[allowed]) * 0.58)
         else:
             weight = lexical_weight(query)
+            # A repeated keyword in an unrelated story can dominate a question.
+            if weight == LEXICAL_WEIGHT and len(terms) > 1:
+                lexical *= np.clip(dense / 0.35, 0.4, 1)
             scores = weight * lexical + (1-weight) * dense
             # Rank weaker matches lower instead of deleting them. Require
             # independent semantic evidence when no query term matched.
@@ -573,10 +598,18 @@ class SearchEngine:
             allowed = [i for i in allowed if i in literal]
         scored = [(float(scores[i]), i) for i in allowed if scores[i] > 0 and (
             scores[i] >= floor or (mode in ("hybrid", "bm25") and i in literal))]
-        # Dates and IDs only break exact relevance ties; no hidden recency boost.
+        wanted = concepts(terms)
+        if mode == "hybrid" and len(wanted) > 1:
+            scored = [(0.7 * score + 0.3 * passage_coverage(state.articles[i], wanted), i)
+                      for score, i in scored]
         scored.sort(key=lambda item: state.articles[item[1]].article_id)
         scored.sort(key=lambda item: state.articles[item[1]].date or "", reverse=True)
         scored.sort(key=lambda item: item[0], reverse=True)
+        if parsed.prefer_recent and scored:
+            # Keep strong topical matches before ordering by publication date.
+            threshold = scored[0][0] * 0.55
+            scored = [(s, i) for s, i in scored if s >= threshold]
+            scored.sort(key=lambda item: state.articles[item[1]].date or "", reverse=True)
         results = []
         for rank, (score, i) in enumerate(scored[:top_k], 1):
             doc = state.articles[i]

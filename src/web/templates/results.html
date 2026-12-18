@@ -9,14 +9,14 @@
       <h1 id="results-title" tabindex="-1">Search results</h1>
       {% if q %}
         <p id="result-count" class="muted" role="status">“{{ q }}” · {{ total }} result{{ 's' if total != 1 else '' }} · page {{ page }} / {{ pages }} · {{ elapsed_ms }} ms</p>
-        {% if browse %}<p class="muted">Published in this period · newest first</p>{% endif %}
+        {% if browse %}<p class="muted">Matching stories · newest first</p>{% elif prefer_recent %}<p class="muted">Relevant stories · newest first</p>{% endif %}
         {% if excluded %}<p class="muted">Excluded: {{ excluded|join(' · ') }}</p>{% endif %}
         {% if missing_terms and not total %}<p class="muted">No exact word matches for: {{ missing_terms|join(', ') }}</p>{% endif %}
       {% else %}
         <p id="result-count" class="muted" role="status">Type a keyword in the search box above.</p>
       {% endif %}
     </div>
-    {% if q and not browse %}
+    {% if q and not browse and not prefer_recent %}
     <form class="sort" method="get" action="{{ url_for('search_page') }}">
       <input type="hidden" name="q" value="{{ q }}">
       <input type="hidden" name="mode" value="{{ mode }}">

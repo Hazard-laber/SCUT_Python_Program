@@ -68,16 +68,16 @@ class Encoder:
 class Index:
     def __init__(self, articles):
         self.encoder = Encoder()
-        digest = hashlib.sha256((REV + ":chunks-v1").encode())
+        digest = hashlib.sha256((REV + ":chunks-v2").encode())
         texts, starts = [], []
         for doc in articles:
             digest.update(repr((doc.article_id, doc.title, doc.content)).encode())
             starts.append(len(texts))
             texts.append(doc.title)
             words = doc.content.split()
-            for i in range(0, len(words), 100):
-                texts.append(" ".join(words[i:i+125]))
-                if i+125 >= len(words):
+            for i in range(0, len(words), 36):
+                texts.append(" ".join(words[i:i+52]))
+                if i+52 >= len(words):
                     break
         self.starts = np.asarray(starts)
         path = ROOT / (digest.hexdigest() + ".npy")
@@ -92,7 +92,9 @@ class Index:
 
     def scores(self, text):
         sims = self.vectors @ self.encoder.query(text)
-        return np.maximum.reduceat(sims, self.starts).clip(0, 1)
+        # Balance the strongest passage with title-level context.
+        best = np.maximum.reduceat(sims, self.starts)
+        return (0.88 * best + 0.12 * sims[self.starts]).clip(0, 1)
 
 
 if __name__ == "__main__":
