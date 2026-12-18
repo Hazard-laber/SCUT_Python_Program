@@ -155,6 +155,36 @@ def passage_coverage(doc, wanted):
     return (0.8 * max(hits, title) + 0.2 * title) / len(wanted)
 
 
+_PUBLICATION = re.compile(
+    r"\b(?:findings?|study|paper|work|results?|research|article|review)\b"
+    r"[^,;.!?\n]{0,85}\bpublished\b|"
+    r"\bpublish(?:es|ed|ing)?\b[^.!?\n]{0,55}\b(?:paper|review|study|findings|article)\b|"
+    r"\bpublished\s+(?:online\s+)?in\s*(?:the\s+journal\b|Nature\b|Science\b|Cell\b)",
+    re.I,
+)
+_OUTCOME = re.compile(
+    r"\b(?:research (?:achievement|finding|result)s?|breakthroughs?|"
+    r"develops?|developed|discovers?|novel (?:material|method|strategy)|"
+    r"reports? (?:a |new )?(?:progress|findings?|advance))\b", re.I,
+)
+
+
+def research_evidence(doc):
+    """Distinguish reporting a result from simply mentioning research."""
+    if _PUBLICATION.search(doc.title) or _PUBLICATION.search(doc.content):
+        return 1.0
+    if _OUTCOME.search(doc.title):
+        return 0.9
+    return 0.0
+
+
+def general_research_query(terms):
+    outcomes = {"achievement", "finding", "result", "breakthrough", "advance", "output"}
+    # A paper on an unrelated subject must not override a topic qualifier.
+    return ("research" in terms and bool(terms & outcomes)
+            and terms <= outcomes | {"research", "new", "scientific", "major", "important"})
+
+
 def lexical_weight(text):
     """Prefer literal matches for short searches, meaning for questions."""
     count = len(set(tokenize(text)))
@@ -596,12 +626,20 @@ class SearchEngine:
             literal = {i for i in allowed if acronym.search(
                 state.articles[i].title + " " + state.articles[i].content)}
             allowed = [i for i in allowed if i in literal]
-        scored = [(float(scores[i]), i) for i in allowed if scores[i] > 0 and (
+        evidence = {}
+        if mode == "hybrid" and general_research_query(terms):
+            evidence = {i: research_evidence(state.articles[i]) for i in allowed}
+            # Keep the evidence score comparable if only raw BM25 is available.
+            if dense is None and state.vectors is None:
+                scores, floor = lexical, 0.08
+        scored = [(float(scores[i]), i) for i in allowed if evidence.get(i) or scores[i] > 0 and (
             scores[i] >= floor or (mode in ("hybrid", "bm25") and i in literal))]
         wanted = concepts(terms)
         if mode == "hybrid" and len(wanted) > 1:
             scored = [(0.7 * score + 0.3 * passage_coverage(state.articles[i], wanted), i)
                       for score, i in scored]
+        if evidence and any(evidence.values()):
+            scored = [(0.45 * score + 0.55 * evidence[i], i) for score, i in scored]
         scored.sort(key=lambda item: state.articles[item[1]].article_id)
         scored.sort(key=lambda item: state.articles[item[1]].date or "", reverse=True)
         scored.sort(key=lambda item: item[0], reverse=True)
@@ -613,7 +651,10 @@ class SearchEngine:
         results = []
         for rank, (score, i) in enumerate(scored[:top_k], 1):
             doc = state.articles[i]
-            snippet, highlights = _snippet(doc, terms)
+            snippet_terms = terms
+            if evidence.get(i) == 1.0:
+                snippet_terms = terms | set(tokenize("published publishes publishing"))
+            snippet, highlights = _snippet(doc, snippet_terms)
             results.append(SearchResult(rank, doc.article_id, doc.title, doc.date, doc.url,
                                         doc.summary, snippet, highlights, float(score),
                                         float(bm25[i]), float(lsa[i]), float(dense[i]) if dense is not None else 0.0))

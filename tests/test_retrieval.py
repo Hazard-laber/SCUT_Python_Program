@@ -32,6 +32,20 @@ class RetrievalTests(unittest.TestCase):
             self.assertEqual(dates, [r.date for r in self.engine.search(q, len(dates))])
             self.assertIn('newest first', self.client.get('/search', query_string={'q': q}).get_data(as_text=True))
 
+    def test_research_publications(self):
+        q = 'What are the latest research achievements at SCUT?'
+        rows = self.api(q)['results']
+        # Publication in the headline, deployed technology, publication in the body.
+        self.assertEqual([r['article_id'] for r in rows[:3]],
+                         ['c640a61053', 'c640a61037', 'c640a61024'])
+        self.assertIn('published', rows[2]['snippet'].lower())
+        ids = {r['article_id'] for r in rows}
+        self.assertFalse(ids & {'c640a61036', 'c640a60649', 'c640a60608'})
+        limited = self.api('latest research findings', date_to='2026-11-10')
+        self.assertEqual(limited['results'][0]['article_id'], 'c640a61024')
+        from src.search import general_research_query, tokenize
+        self.assertFalse(general_research_query(set(tokenize('AI research achievements'))))
+
     def test_calendar_browse(self):
         docs = self.engine._snapshot.articles
         for query, prefix in [('2025', '2025'), ('news in 2025', '2025'),
