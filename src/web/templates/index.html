@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}SCUT News · Campus news search{% endblock %}
+{% block title %}SCUT News — Campus news search{% endblock %}
 
 {% block content %}
 <section class="home-grid" id="home" aria-label="Campus news">
@@ -73,6 +73,6 @@
   {% for example in examples %}
     <a class="chip" href="{{ url_for('search_page', q=example) }}">{{ example }}</a>
   {% endfor %}
-  <span class="corpus-note">{{ stats.articles }} articles · {{ stats.date_min }} ~ {{ stats.date_max }}</span>
+  <span class="corpus-note"><strong>{{ stats.articles }} articles</strong> <span>{{ stats.date_min }} to {{ stats.date_max }}</span></span>
 </div>
 {% endblock %}

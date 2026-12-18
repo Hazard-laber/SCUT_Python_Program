@@ -4,6 +4,8 @@ import unittest
 from datetime import date
 from unittest.mock import patch
 
+from bs4 import BeautifulSoup
+
 from src.query_understanding import parse_query
 from src.search import SearchEngine, get_engine
 from src.web.app import app
@@ -30,7 +32,10 @@ class RetrievalTests(unittest.TestCase):
             self.assertGreater(len(dates), 1)
             self.assertEqual(dates, sorted(dates, reverse=True))
             self.assertEqual(dates, [r.date for r in self.engine.search(q, len(dates))])
-            self.assertIn('newest first', self.client.get('/search', query_string={'q': q}).get_data(as_text=True))
+            doc = BeautifulSoup(self.client.get('/search', query_string={'q': q}).data, 'html.parser')
+            self.assertEqual(list(doc.select_one('#result-count').stripped_strings),
+                             [q, f"{data['total']} results", f"Page 1 of {data['pages']}"])
+            self.assertFalse(doc.select('.rank'))
 
     def test_research_publications(self):
         q = 'What are the latest research achievements at SCUT?'
@@ -65,7 +70,7 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(self.api('2025', date_from='2026-01-01')['total'], 0)
         self.assertEqual(self.api('')['total'], 0)
         page = self.client.get('/search?q=2025').get_data(as_text=True)
-        self.assertIn('newest first', page)
+        self.assertIn('Page 1 of', page)
         self.assertNotIn('Hybrid score', page)
         self.assertNotIn('No matching stories', page)
 
@@ -143,7 +148,6 @@ class RetrievalTests(unittest.TestCase):
             self.assertTrue(engine.search('research'))
 
     def test_web_modes(self):
-        from bs4 import BeautifulSoup
         if not self.engine.stats()['sbert_enabled']:
             self.skipTest('run python -m src.semantic first')
         def page(url):
@@ -154,7 +158,9 @@ class RetrievalTests(unittest.TestCase):
         self.assertNotIn('LSA', doc.get_text())
         self.assertIn('Sentence-BERT', doc.select_one('.score-sub').get_text())
         tabs = doc.select('a.tab')
-        self.assertEqual(len(tabs), 3)
+        self.assertEqual([tab.strong.text for tab in tabs], ['Hybrid', 'BM25', 'Sentence-BERT'])
+        for path in ('/', '/stats', '/search?q=research', '/article/c640a61024', '/404'):
+            self.assertNotRegex(self.client.get(path).get_data(as_text=True), '[·•]')
         for tab, key in zip(tabs, ('hybrid', 'bm25', 'sbert')):
             self.assertIn('mode='+key, tab['href'])
             view = page(tab['href'])

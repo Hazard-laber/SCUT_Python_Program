@@ -1,17 +1,19 @@
 {% extends "base.html" %}
-{% block title %}{{ q or 'Search' }} · SCUT News{% endblock %}
+{% block title %}{{ q or 'Search' }} — SCUT News{% endblock %}
 
 {% block content %}
+{% set names = {'hybrid': 'Hybrid', 'bm25': 'BM25', 'sbert': 'Sentence-BERT', 'lsa': 'LSA'} %}
 <section class="pane reading-pane" id="results" aria-labelledby="results-title">
   <div class="view-heading">
     <div>
       <a class="back" href="{{ url_for('index') }}">Browse news</a>
       <h1 id="results-title" tabindex="-1">Search results</h1>
       {% if q %}
-        <p id="result-count" class="muted" role="status">“{{ q }}” · {{ total }} result{{ 's' if total != 1 else '' }} · page {{ page }} / {{ pages }} · {{ elapsed_ms }} ms</p>
-        {% if browse %}<p class="muted">Matching stories · newest first</p>{% elif prefer_recent %}<p class="muted">Relevant stories · newest first</p>{% endif %}
-        {% if excluded %}<p class="muted">Excluded: {{ excluded|join(' · ') }}</p>{% endif %}
-        {% if missing_terms and not total %}<p class="muted">No exact word matches for: {{ missing_terms|join(', ') }}</p>{% endif %}
+        <div id="result-count" class="result-count" role="status">
+          <strong>{{ q }}</strong>
+          <span>{{ total }} result{{ 's' if total != 1 else '' }}</span>
+          <span>Page {{ page }} of {{ pages }}</span>
+        </div>
       {% else %}
         <p id="result-count" class="muted" role="status">Type a keyword in the search box above.</p>
       {% endif %}
@@ -39,13 +41,15 @@
     <div class="tabs" role="tablist" aria-label="Retrieval mode">
       {% for key, label in mode_labels.items() %}
         {% if key == 'sbert' and not retrieval.sbert_enabled %}
-        <span class="tab" role="tab" aria-selected="false" aria-disabled="true">Sentence-BERT · unavailable</span>
+        <span class="tab" role="tab" aria-selected="false" aria-disabled="true"><strong>Sentence-BERT</strong> unavailable</span>
         {% else %}
         <a role="tab" aria-selected="{{ 'true' if mode == key else 'false' }}"
            class="tab {% if mode == key %}active{% endif %}"
            href="{{ url_for('search_page', q=q, mode=key, sort=sort,
                             date_from=date_from or None, date_to=date_to or None) }}"
-           title="{{ ('%.0f%% BM25 + %.0f%% Sentence-BERT'|format(query_weight*100, (1-query_weight)*100)) if key == 'hybrid' and retrieval.sbert_enabled else label }}">{{ {'hybrid': 'Hybrid · keywords + meaning', 'bm25': 'BM25 · keywords only', 'sbert': 'Sentence-BERT · meaning only'}[key] }}</a>
+           title="{{ ('%.0f%% BM25 + %.0f%% Sentence-BERT'|format(query_weight*100, (1-query_weight)*100)) if key == 'hybrid' and retrieval.sbert_enabled else label }}">
+          <strong>{{ names[key] }}</strong>
+          <span>{{ {'hybrid': 'keywords + meaning', 'bm25': 'keywords only', 'sbert': 'meaning only'}[key] }}</span></a>
         {% endif %}
       {% endfor %}
     </div>
@@ -66,6 +70,7 @@
     </form>
   </div>
 
+  {% if excluded %}<p class="muted">Excluded: {{ excluded|join(', ') }}</p>{% endif %}
   {% if items %}
   <div class="result-list">
     {% for item in items %}
@@ -78,7 +83,6 @@
         {% set category = categories.get(item.article_id) %}
         {% if category %}<span class="topic">{{ category }}</span>{% endif %}
         <time datetime="{{ item.date or '' }}">{{ item.date or 'unknown date' }}</time>
-        <span class="rank">#{{ (page - 1) * per_page + loop.index }}</span>
       </p>
       <h2 class="story-title">
         <a href="{{ url_for('article_page', article_id=item.article_id, q=q, mode=mode,
@@ -93,10 +97,11 @@
       {% endif %}
       <p class="meta result-foot">
         {% if not browse %}
-        <span>{{ {'hybrid':'Hybrid', 'bm25':'BM25', 'sbert':'Sentence-BERT'}[mode] }} score {{ '%.3f'|format(item.score) }}</span>
+        <span><strong>{{ names[mode] }}</strong> score {{ '%.3f'|format(item.score) }}</span>
         {% if mode == 'hybrid' and semantic_name %}
         <span class="score-sub" title="Raw keyword score and cosine similarity before weighting">
-          BM25 {{ '%.2f'|format(item.score_bm25) }} · {{ semantic_name }} {{ '%.3f'|format(item.score_sbert if retrieval.sbert_enabled else item.score_lsa) }}
+          <span><strong>BM25</strong> {{ '%.2f'|format(item.score_bm25) }}</span>
+          <span><strong>{{ semantic_name }}</strong> {{ '%.3f'|format(item.score_sbert if retrieval.sbert_enabled else item.score_lsa) }}</span>
         </span>
         {% endif %}
         {% endif %}
@@ -146,6 +151,7 @@
     <h2>No stories published in this period</h2>
     {% else %}
     <h2>No matching stories</h2>
+    {% if missing_terms %}<p class="muted">No exact word matches for: {{ missing_terms|join(', ') }}</p>{% endif %}
     <p class="muted">Nothing matched “{{ q }}”. Try a shorter or more common keyword such as research or energy, or switch the retrieval mode.</p>
     {% endif %}
     {% if suggestion %}

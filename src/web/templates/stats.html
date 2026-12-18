@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Statistics · SCUT News{% endblock %}
+{% block title %}Statistics — SCUT News{% endblock %}
 
 {% block content %}
 <section class="pane reading-pane" id="statistics" aria-labelledby="stats-title">
@@ -71,28 +71,36 @@
       </thead>
       <tbody>
         <tr>
-          <td>Hybrid</td>
-          <td>{% if stats.sbert_enabled %}Adaptive weighting · BM25 + Sentence-BERT{% else %}{{ mode_labels.hybrid }}{% endif %}</td>
+          <th scope="row">Hybrid</th>
+          <td>{% if stats.sbert_enabled %}Combines BM25 and Sentence-BERT with adaptive weights{% else %}{{ mode_labels.hybrid }}{% endif %}</td>
           <td>Everyday searches combining keywords and context</td>
         </tr>
         <tr>
-          <td>BM25</td>
+          <th scope="row">BM25</th>
           <td>Ranks articles by keyword matches</td>
           <td>Names, acronyms and technical terms</td>
         </tr>
         <tr>
-          <td>Sentence-BERT</td>
+          <th scope="row">Sentence-BERT</th>
           <td>{{ 'Compares meaning using all-MiniLM-L6-v2' if stats.sbert_enabled else 'Unavailable' }}</td>
           <td>Questions and paraphrases</td>
         </tr>
       </tbody>
     </table>
     {% if stats.sbert_enabled %}
-    <p class="muted">Single keyword: 70% BM25 + 30% Sentence-BERT · Short phrases: 50% each · Questions and longer searches: 30% BM25 + 70% Sentence-BERT.</p>
+    <div class="pipeline">
+      <div><strong>Single keyword</strong> 70% BM25 + 30% Sentence-BERT</div>
+      <div><strong>Short phrases</strong> 50% each</div>
+      <div><strong>Questions and longer searches</strong> 30% BM25 + 70% Sentence-BERT</div>
+    </div>
     {% endif %}
     {% if show_benchmark %}
-    <p class="muted">Reference evaluation · Recall@5 on 22 answerable questions in the 119-article benchmark:
-      Hybrid 90.63% · BM25 88.81% · Sentence-BERT 85.32%.</p>
+    <p class="muted">Reference Recall@5 on 22 answerable questions in the 119-article benchmark</p>
+    <div class="metrics">
+      <span><strong>Hybrid</strong> 90.63%</span>
+      <span><strong>BM25</strong> 88.81%</span>
+      <span><strong>Sentence-BERT</strong> 85.32%</span>
+    </div>
     {% endif %}
   </section>
 
