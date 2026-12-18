@@ -1,0 +1,86 @@
+"""Run with python -m unittest discover -s tests -v."""
+import os
+import unittest
+from datetime import date
+from unittest.mock import patch
+
+from src.query_understanding import parse_query
+from src.search import SearchEngine, get_engine
+from src.web.app import app
+
+
+class RetrievalTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = get_engine()
+        cls.client = app.test_client()
+
+    def api(self, q, **kwargs):
+        response = self.client.get('/api/search', query_string=dict(q=q, **kwargs))
+        self.assertEqual(response.status_code, 200)
+        return response.get_json()
+
+    def test_dates(self):
+        for q in ('2025 AI', 'AI news for 2025', 'AI in 2025', 'AI during 2025'):
+            result = self.api(q)
+            self.assertTrue(result['total'])
+            self.assertTrue(all(r['date'].startswith('2025') for r in result['results']))
+        self.assertTrue(self.api('2025 AI', date_from='2026-01-01')['date_conflict'])
+
+    @patch('src.query_understanding.beijing_today', return_value=date(2024, 8, 31))
+    def test_relative(self, _):
+        self.assertEqual(parse_query('past six months research').date_from, '2024-02-29')
+        self.assertEqual(parse_query('last month research').date_to, '2024-07-31')
+        self.assertEqual(parse_query('before 2025 AI').date_to, '2024-12-31')
+
+    def test_negation(self):
+        self.assertFalse(parse_query('not only AI but also robotics').excludes)
+        for wording in ('not', 'that does not involve', 'excluding', 'unrelated to', 'without'):
+            result = self.engine.search('research ' + wording + ' AI', 119)
+            self.assertTrue(result)
+            ids = {r.article_id for r in result}
+            for d in self.engine._snapshot.articles:
+                if d.article_id in ids:
+                    self.assertNotRegex(d.title+' '+d.content, r'(?i)\bAI\b|artificial intelligence')
+
+    def test_spelling(self):
+        self.assertEqual(self.api('scholrship')['suggestion'], 'scholarship')
+        self.assertEqual(self.api('osteoarthrits')['suggestion'], 'osteoarthritis')
+        self.assertIsNone(self.api('How can we treat painful knees?')['suggestion'])
+
+    def test_no_answer(self):
+        for mode in ('hybrid', 'sbert', 'bm25', 'lsa'):
+            for q in ('What are the tuition fees and application deadline for the 2027 SCUT MBA programme?',
+                      'Find a report about a SCUT campus visit by an astronaut who walked on the Moon.'):
+                self.assertEqual(self.api(q, mode=mode)['total'], 0)
+
+    def test_polysemy_and_noise(self):
+        for q, wrong in [('A shot at winning a gold medal', 'c640a61024'), ('robotics', 'c640a60178')]:
+            self.assertNotIn(wrong, [r.article_id for r in self.engine.search(q)])
+
+    def test_semantic(self):
+        if not self.engine.stats()['sbert_enabled']:
+            self.skipTest('run python -m src.semantic first')
+        for q, target in [
+            ('Which university joined a worldwide UN network for artificial intelligence?','61054'),
+            ('What did the engineering students do with the gold they won at the world games?','61026'),
+            ('Can leftover sludge be turned into a greener alternative for construction?','60789'),
+            ('What new material helps worn cartilage glide smoothly?','61024'),
+            ('Where did the school leader travel to promote cross border ties with Hong Kong?','61039'),
+            ('Who excelled at speaking English in a nationwide competition?','61055'),
+            ('How could computers predict suddenly developing droughts?','60178'),
+            ('How do robots monitor aquatic environments?','59763'),
+        ]:
+            with self.subTest(query=q):
+                self.assertIn('c640a'+target, [r.article_id for r in self.engine.search(q, 5)])
+        self.assertGreater(self.api('painful knees', mode='sbert')['results'][0]['score_sbert'], 0)
+
+    def test_fallback(self):
+        with patch.dict(os.environ, SCUT_SBERT='0'):
+            engine = SearchEngine()
+            self.assertFalse(engine.stats()['sbert_enabled'])
+            self.assertTrue(engine.search('research'))
+
+    def test_routes(self):
+        for path in ('/', '/search?q=research', '/stats', '/article/c640a61024', '/healthz'):
+            self.assertEqual(self.client.get(path).status_code, 200)

@@ -35,3 +35,5 @@ evaluation/results.json
 evaluation/RESULTS.md
 
 # 注意：data/ 下的语料到数据库是作业的一部分，必须提交，不要忽略
+
+.models/

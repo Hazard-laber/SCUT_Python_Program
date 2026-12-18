@@ -38,7 +38,7 @@ from flask import Flask, abort, jsonify, render_template, request, url_for
 from markupsafe import Markup, escape
 
 from src.news_categories import classify_news
-from src.query_understanding import merge_date_filters, parse_query, suggest_query
+from src.query_understanding import beijing_today, merge_date_filters, parse_query, suggest_query
 from src.search import DATABASE_FILE, get_engine, tokenize
 from src.summarize import get_summary_cache, split_sentences
 
@@ -60,7 +60,7 @@ ALL_MODES = ("hybrid", "bm25", "lsa")
 ALL_SORTS = ("relevance", "date")
 
 MODE_LABELS = {
-    "hybrid": "Hybrid: BM25 keyword matching (0.7) + LSA semantic similarity (0.3)",
+    "hybrid": "Hybrid: keyword matching + semantic similarity",
     "bm25": "BM25: keyword matching only",
     "lsa": "LSA: semantic similarity only",
 }
@@ -164,14 +164,9 @@ def run_search(
         return []
 
     engine = get_engine()
-    results = engine.search(query, top_k=MAX_SCAN, mode=mode, exclude=list(exclude or []))
+    results = engine.search(query, top_k=MAX_SCAN, mode=mode, exclude=list(exclude or []),
+                            date_from=date_from, date_to=date_to)
     rows = [r.to_dict() for r in results]
-
-    # 日期过滤（在检索结果集上做，属于"界面增强功能"）
-    if date_from:
-        rows = [r for r in rows if r.get("date") and r["date"] >= date_from]
-    if date_to:
-        rows = [r for r in rows if r.get("date") and r["date"] <= date_to]
 
     if sort == "date":
         rows.sort(key=lambda r: (r.get("date") or "", r.get("score", 0)), reverse=True)
@@ -190,7 +185,7 @@ def _apply_recency_boost(rows: List[Dict[str, Any]]) -> None:
     """
     if not rows:
         return
-    today = _date.today()
+    today = beijing_today()
     top = max((r.get("score") or 0.0) for r in rows) or 1.0
     for row in rows:
         relevance = (row.get("score") or 0.0) / top
@@ -346,7 +341,8 @@ def _search_context() -> Dict[str, Any]:
 
     query = _clean_query(request.args.get("q"))
     parsed = parse_query(query)
-    mode = _pick(request.args.get("mode"), ALL_MODES, "hybrid")
+    modes = ALL_MODES + ("sbert",) if request.path == "/api/search" else ALL_MODES
+    mode = _pick(request.args.get("mode"), modes, "hybrid")
     sort = _pick(request.args.get("sort"), ALL_SORTS, "relevance")
     date_from = _clean_date(request.args.get("date_from"))
     date_to = _clean_date(request.args.get("date_to"))
@@ -373,8 +369,8 @@ def _search_context() -> Dict[str, Any]:
     summaries = summaries_for_articles([row["article_id"] for row in chunk])
 
     suggestion = None
-    if query and not total and not date_conflict:
-        suggestion = suggest_query(query, get_engine().vocabulary())
+    if query and not date_conflict and (not total or not any(r["score_bm25"] for r in rows)):
+        suggestion = suggest_query(query, get_engine().spelling_words())
 
     # Query terms that never occur in the corpus (helps tell "no such news"
     # apart from "results exist but do not answer the question").
@@ -462,9 +458,16 @@ def api_search():
             "score": row.get("score"),
             "score_bm25": row.get("score_bm25"),
             "score_lsa": row.get("score_lsa"),
+            "score_sbert": row.get("score_sbert"),
         })
     return jsonify(
         query=ctx["q"],
+        suggestion=ctx["suggestion"],
+        empty_reason=None if items else (
+            "date_conflict" if ctx["date_conflict"] else
+            "no_search_terms" if not tokenize(parse_query(ctx["q"]).base) else
+            "no_match_in_range" if ctx["date_from"] or ctx["date_to"] else "no_match"),
+        date_conflict=ctx["date_conflict"],
         mode=ctx["mode"],
         sort=ctx["sort"],
         total=ctx["total"],
@@ -553,7 +556,8 @@ def healthz():
     """健康检查：用来确认索引建好了、语料条数对。"""
     try:
         info = get_engine().stats()
-        return jsonify(ok=True, articles=info["articles"], lsa=info["lsa_enabled"])
+        return jsonify(ok=True, articles=info["articles"], lsa=info["lsa_enabled"],
+                       sbert=info["sbert_enabled"], effective_modes=info["effective_modes"])
     except Exception as exc:                                  # noqa: BLE001
         return jsonify(ok=False, error=str(exc)), 500
 

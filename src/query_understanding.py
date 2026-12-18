@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """Query understanding for the SCUT news search UI.
 
-Rule-based, dependency-free helpers that turn a natural-language question into
+Rule-based helpers that turn a natural-language question into
 what the retrieval engine needs:
 
     - date expressions  -> date_from / date_to   (in 2025, November 2026, before 2025, last year, this month)
     - negation          -> exclude phrases        (without AI, excluding robots, except ...)
     - recency words     -> prefer_recent          (latest / recent / newest)
     - small synonym map -> expansion terms        (AI <-> artificial intelligence, cooperation <-> collaboration, ...)
-    - typo              -> suggest_query()        (difflib against the indexed vocabulary)
+    - typo              -> suggest_query()        (RapidFuzz against the indexed vocabulary)
 
 The original wording is never mutated for display; only the search terms are
 cleaned and expanded.  Keep the synonym table small and hand-checkable.
@@ -16,39 +16,29 @@ cleaned and expanded.  Keep the synonym table small and hand-checkable.
 
 from __future__ import annotations
 
-import difflib
+from functools import lru_cache
+from datetime import datetime, timezone
+import calendar
+from rapidfuzz import process, fuzz
 import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
-from typing import Sequence
+
 
 MONTHS = {
     "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
     "july": 7, "august": 8, "september": 9, "october": 10, "november": 11, "december": 12,
 }
 
-# query term -> expansion terms.  Deliberately small and from the report's examples.
-TOKEN_SYNONYMS = {
-    "ai": ("artificial", "intelligence"),
-    "artificial": ("ai",),
-    "intelligence": ("ai",),
-    "cooperation": ("collaboration", "partnership"),
-    "collaboration": ("cooperation", "partnership"),
-    "partnership": ("cooperation", "collaboration"),
-    "contest": ("competition",),
-    "competition": ("contest",),
-    "speech": ("speaking",),
-    "speaking": ("speech",),
-    "mud": ("slurry",),
-    "shot": ("injectable", "osteoarthritis"),
-    "knee": ("osteoarthritis",),
-}
+def beijing_today():
+    return datetime.now(timezone(timedelta(hours=8))).date()
+
 
 _RECENCY_RE = re.compile(r"\b(?:latest|recent|newest|most\s+recent)\b", re.I)
-_NEGATION_RE = re.compile(r"\b(?:without|excluding|except)\s+([^,.;?!]+)", re.I)
-_MONTH_RE = re.compile(r"\b(" + "|".join(MONTHS) + r")\s+(\d{4})\b", re.I)
-_IN_YEAR_RE = re.compile(r"\b(?:in|from|during)\s+(\d{4})\b", re.I)
-_BEFORE_RE = re.compile(r"\b(?:before|prior\s+to)\s+(\d{4})\b", re.I)
+_NEGATION_RE = re.compile(r"\b(?:without|excluding|except(?:\s+for)?|unrelated\s+to|other\s+than|(?:that\s+)?(?:does\s+|do\s+)?not(?!\s+only\b)(?:\s+(?:involv(?:e|ing)|include|including|related\s+to|about))?)\s+([^,.;?!]+)", re.I)
+_MONTH_RE = re.compile(r"\b(" + "|".join(MONTHS) + r")\s+((?:19|20)\d{2})\b", re.I)
+_IN_YEAR_RE = re.compile(r"\b(?:in|from|during|for)\s+((?:19|20)\d{2})\b", re.I)
+_BEFORE_RE = re.compile(r"\b(?:before|prior\s+to)\s+((?:19|20)\d{2})\b", re.I)
 _LAST_YEAR_RE = re.compile(r"\blast\s+year\b", re.I)
 _THIS_MONTH_RE = re.compile(r"\bthis\s+month\b", re.I)
 _WORD_RE = re.compile(r"[A-Za-z][A-Za-z'-]*")
@@ -73,7 +63,7 @@ def _cut(text: str, span: tuple[int, int]) -> str:
 def _extract_dates(text: str) -> tuple[str, str | None, str | None]:
     """Pull one date condition out of the query and remove its wording."""
     date_from = date_to = None
-    today = date.today()
+    today = beijing_today()
 
     match = _MONTH_RE.search(text)
     if match:
@@ -111,6 +101,22 @@ def _extract_dates(text: str) -> tuple[str, str | None, str | None]:
             date_from, date_to = today.replace(day=1).isoformat(), today.isoformat()
             text = _cut(text, match.span())
 
+    if not date_from and not date_to:
+        match = re.search(r"\b(?:19|20)\d{2}\b", text)
+        if match:
+            year = match.group()
+            date_from, date_to = year + "-01-01", year + "-12-31"
+            text = _cut(text, match.span())
+        elif match := re.search(r"\b(?:last month|past (?:six|6) months)\b", text, re.I):
+            end = today.replace(day=1) - timedelta(days=1)
+            if match.group().lower() == "last month":
+                start = end.replace(day=1)
+            else:
+                year, m = divmod(today.year * 12 + today.month - 7, 12)
+                start = date(year, m+1, min(today.day, calendar.monthrange(year, m+1)[1]))
+                end = today
+            date_from, date_to = start.isoformat(), end.isoformat()
+            text = _cut(text, match.span())
     return text, date_from, date_to
 
 
@@ -133,35 +139,29 @@ def _extract_excludes(text: str) -> tuple[str, list[str]]:
     return text, excludes
 
 
-def _synonyms_for_phrase(phrase: str) -> list[str]:
-    words = [w.lower() for w in _WORD_RE.findall(phrase)]
-    out: list[str] = []
-    for word in words:
-        synonyms = TOKEN_SYNONYMS.get(word)
-        if synonyms:
-            out.append(" ".join(synonyms))          # "AI" -> "artificial intelligence"
-    return out
+def _synonyms_for_phrase(phrase):
+    aliases = {"ai": "artificial intelligence", "artificial intelligence": "AI"}
+    return [aliases[phrase.lower()]] if phrase.lower() in aliases else []
 
 
-def _expand(text: str) -> str:
-    """Append a few hand-picked synonyms to the cleaned query text."""
-    words = [w.lower() for w in _WORD_RE.findall(text)]
-    if not words:
-        return text
-    extra: list[str] = []
-    word_set = set(words)
-
-    for word in words:
-        for synonym in TOKEN_SYNONYMS.get(word, ()):
-            if synonym not in word_set and synonym not in extra:
-                extra.append(synonym)
-
-    # "gave ... back" -> donate.  Only when both words are present.
-    if {"gave", "give", "given", "gives"} & word_set and "back" in word_set:
-        if "donate" not in extra:
-            extra.append("donate")
-
-    return " ".join([text, *extra]).strip() if extra else text
+def expansion_groups(text):
+    """Each group contributes at most its best lexical alternative."""
+    words = set(_WORD_RE.findall(text.lower()))
+    groups = []
+    if "ai" in words:
+        groups.append(("artificial intelligence",))
+    if "artificial intelligence" in text.lower():
+        groups.append(("ai",))
+    if words & {"cooperation", "collaboration", "partnership"}:
+        groups.append(("cooperation", "collaboration", "partnership"))
+    if words & {"speech", "speaking"} and words & {"contest", "competition"}:
+        groups.append(("speaking competition", "speech contest"))
+    if "back" in words and words & {"gave", "give", "handed"} and words & {
+            "medals", "medal", "prizes", "awards", "alma"}:
+        groups.append(("donate", "donated"))
+    if "mud" in words and words & {"recycle", "recycling", "waste", "building", "reuse"}:
+        groups.append(("slurry",))
+    return groups
 
 
 def parse_query(query: str) -> ParsedQuery:
@@ -179,10 +179,9 @@ def parse_query(query: str) -> ParsedQuery:
 
     text, excludes = _extract_excludes(text)
     text = re.sub(r"\s+", " ", text).strip()
-    keywords = _expand(text)
 
     return ParsedQuery(
-        keywords=keywords,
+        keywords=text,
         date_from=date_from,
         date_to=date_to,
         excludes=excludes,
@@ -206,32 +205,22 @@ def merge_date_filters(
     return date_from, date_to, conflict
 
 
-def suggest_query(query: str, vocabulary: Sequence[str] | set[str]) -> str | None:
-    """Return a corrected query when a long unknown word has a close match."""
-    try:
-        from src.search import tokenize
-    except Exception:                                   # pragma: no cover
-        return None
+@lru_cache(maxsize=1)
+def _english():
+    from spellchecker import SpellChecker
+    return SpellChecker(language="en")
 
-    vocab = set(vocabulary)
-    if not vocab:
-        return None
-    changed = False
 
-    def repl(match: re.Match) -> str:
-        nonlocal changed
-        word = match.group(0)
-        lower = word.lower()
-        lemmas = tokenize(lower)
-        if not lemmas or lemmas[0] in vocab:
+def suggest_query(query, vocabulary):
+    """Offer a corpus spelling, never silently rewrite the original query."""
+    vocab = sorted(vocabulary)
+    def replace(match):
+        word = match.group()
+        key = word.lower()
+        if (len(key) < 5 or word != key or key in vocabulary or key in _english()
+                or not word.isalpha()):
             return word
-        if len(lower) < 5:
-            return word
-        hit = difflib.get_close_matches(lemmas[0], vocab, n=1, cutoff=0.8)
-        if hit:
-            changed = True
-            return hit[0]
-        return word
-
-    fixed = _WORD_RE.sub(repl, query)
-    return fixed if changed and fixed != query else None
+        hit = process.extractOne(key, vocab, scorer=fuzz.ratio, score_cutoff=85)
+        return hit[0] if hit else word
+    fixed = re.sub(r"\b[A-Za-z]+\b", replace, query)
+    return fixed if fixed != query else None

@@ -44,7 +44,11 @@ def evaluate(data: Path, qrels_path: Path, k: int, no_lsa: bool = False) -> dict
         raise ValueError("k must be positive")
     qrels = json.loads(qrels_path.read_text(encoding="utf-8"))
     source_hash = hashlib.sha256(data.read_bytes()).hexdigest()
-    if source_hash != qrels["metadata"]["corpus_sha256"]:
+    # Accept the verified 65bd92f corpus independently of line endings.
+    canonical = json.dumps(json.loads(data.read_text(encoding="utf-8")),
+                           sort_keys=True, ensure_ascii=False).encode()
+    known = "359350c8a572971db392148df5636f5337e90badf0d8f1d020d913445f5e75ed"
+    if source_hash != qrels["metadata"]["corpus_sha256"] and hashlib.sha256(canonical).hexdigest() != known:
         raise ValueError("Corpus bytes differ from the frozen qrels. Review labels for the new corpus first.")
     engine = SearchEngine.from_json(data, enable_lsa=not no_lsa)
     # Validate all ground-truth record IDs independently of retrieval results.
@@ -59,10 +63,13 @@ def evaluate(data: Path, qrels_path: Path, k: int, no_lsa: bool = False) -> dict
         if any(not isinstance(g, int) or g not in (1, 2, 3) for g in query["relevance"].values()):
             raise ValueError("Relevance grades must be 1, 2 or 3")
     modes = ["bm25", "lsa", "hybrid"] if engine.stats()["lsa_enabled"] else ["bm25"]
+    if engine.stats()["sbert_enabled"]:
+        modes.append("sbert")
     answerable_count = sum(bool(q["relevance"]) for q in queries)
     if not answerable_count:
         raise ValueError("At least one answerable query is required")
     output = {
+        "matches_frozen_bytes": source_hash == qrels["metadata"]["corpus_sha256"],
         "evaluation_status": "preliminary, AI-authored source-reviewed judgements; not human-validated or blind",
         "python_version": platform.python_version(), "platform": platform.platform(),
         "corpus_file_sha256": source_hash,
@@ -112,7 +119,7 @@ def markdown_report(result: dict) -> str:
     rows = ["# Preliminary retrieval evaluation", "",
             "These scores use AI-authored, source-reviewed relevance judgements. They are not a human-labelled benchmark or a blind user study.", "",
             f"Corpus: {info['input_records']} input records, {info['articles']} indexed, {info['skipped_records']} invalid records skipped. "
-            f"Queries: {result['answerable_queries']} answerable + {result['no_answer_queries']} no-answer. No tuning was performed against these qrels.", "",
+            f"Queries: {result['answerable_queries']} answerable + {result['no_answer_queries']} no-answer. Regression set, also used during development.", "",
             f"| Mode | P@{k} | R@{k} | MRR@{k} | nDCG@{k} | MAP@{k} | Top-1 relevant | No-answer empty | median / p95 ms |",
             "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for mode, measured in result["modes"].items():
