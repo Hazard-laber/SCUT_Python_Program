@@ -6,6 +6,7 @@
     crawler.py          Task 1 网页采集            【已完成】
     build_database.py   Task 2 文本清洗与入库       【已完成】
     search.py           Task 3 索引与检索           【已完成】
+    semantic.py         拓展：Sentence-BERT 语义检索（ONNX）
     web/                Task 4 用户交互             【已完成，界面仍可打磨】
     news_categories.py  拓展：新闻分类
     query_understanding.py 拓展：查询理解（时间/否定/同义/拼写）
