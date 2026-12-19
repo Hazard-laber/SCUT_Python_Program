@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ row['title'] }} · SCUT News{% endblock %}
+{% block title %}{{ row['title'] }} — SCUT News{% endblock %}
 
 {% block content %}
 <section class="pane reading-pane" id="article">
@@ -25,7 +25,7 @@
     <section class="summary-card" aria-label="Automatic summary">
       <div class="summary-head">
         <span class="summary-tag">Auto summary</span>
-        <span class="summary-note">Extractive TextRank · {{ auto_summary|length }} chars · {{ summary_sentences }} sentences</span>
+        <span class="summary-note"><strong>Extractive TextRank</strong> <span>{{ auto_summary|length }} chars</span> <span>{{ summary_sentences }} sentences</span></span>
       </div>
       <p class="summary-text">{{ auto_summary }}</p>
     </section>

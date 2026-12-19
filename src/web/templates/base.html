@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#353c36">
-  <title>{% block title %}SCUT News · Campus news search{% endblock %}</title>
+  <title>{% block title %}SCUT News — Campus news search{% endblock %}</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@650&family=Inter:wght@400..700&family=Source+Sans+3:wght@600..650&display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
@@ -31,13 +31,16 @@
       </header>
 
       <main id="content" tabindex="-1">
+        {% if not retrieval.sbert_enabled %}
+        <p class="notice">Sentence-BERT is unavailable. Default search uses {{ mode_labels.hybrid }}.</p>
+        {% endif %}
         {% block content %}{% endblock %}
       </main>
 
       <footer class="site-foot">
         <span>Information Processing course project</span>
         <span>Data: <a href="https://www.scut.edu.cn/en/Newsw/list.htm" target="_blank" rel="noopener">SCUT English News</a></span>
-        <span>BM25 + LSA hybrid retrieval</span>
+        <span>{% if mode|default('hybrid', true) == 'bm25' %}BM25 keyword search{% elif mode|default('') == 'sbert' and retrieval.sbert_enabled %}Sentence-BERT semantic search{% elif semantic_name %}BM25 + {{ semantic_name }} hybrid retrieval{% else %}BM25 keyword search{% endif %}</span>
       </footer>
     </div>
   </div>

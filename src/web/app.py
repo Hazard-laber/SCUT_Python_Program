@@ -9,7 +9,7 @@
 
 它不负责：
     采集清洗  → src/crawler.py、src/build_database.py
-    打分算法  → src/search.py（BM25 + LSA 混合）
+    打分算法  → src/search.py（BM25 + Sentence-BERT 混合）
     样式布局  → templates/ 与 static/
 
 对外路由：
@@ -30,7 +30,7 @@ import re
 import sqlite3
 import time
 from collections import Counter
-from datetime import date as _date
+
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -38,8 +38,8 @@ from flask import Flask, abort, jsonify, render_template, request, url_for
 from markupsafe import Markup, escape
 
 from src.news_categories import classify_news
-from src.query_understanding import merge_date_filters, parse_query, suggest_query
-from src.search import DATABASE_FILE, get_engine, tokenize
+from src.query_understanding import beijing_today, merge_date_filters, parse_query, suggest_query
+from src.search import date_query, lexical_weight, DATABASE_FILE, get_engine, tokenize
 from src.summarize import get_summary_cache, split_sentences
 
 # ============================================================
@@ -56,13 +56,13 @@ MAX_SCAN = 500               # 一次从检索层取多少条（语料只有 50 
 MAX_QUERY_LEN = 120          # 查询词最长多少字符，超长直接截断
 MAX_PAGES_SHOWN = 7          # 分页条最多显示几个页码
 
-ALL_MODES = ("hybrid", "bm25", "lsa")
+ALL_MODES = ("hybrid", "bm25", "sbert")
 ALL_SORTS = ("relevance", "date")
 
 MODE_LABELS = {
-    "hybrid": "Hybrid: BM25 keyword matching (0.7) + LSA semantic similarity (0.3)",
+    "hybrid": "Hybrid: keyword matching + semantic similarity",
     "bm25": "BM25: keyword matching only",
-    "lsa": "LSA: semantic similarity only",
+    "sbert": "Sentence-BERT: compare the meaning of your query with headlines and article passages",
 }
 SORT_LABELS = {
     "relevance": "Relevance",
@@ -152,7 +152,6 @@ def run_search(
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
     exclude: Optional[Sequence[str]] = None,
-    prefer_recent: bool = False,
 ) -> List[Dict[str, Any]]:
     """调用检索模块并把结果整理成"可以直接渲染"的字典列表。
 
@@ -164,48 +163,13 @@ def run_search(
         return []
 
     engine = get_engine()
-    results = engine.search(query, top_k=MAX_SCAN, mode=mode, exclude=list(exclude or []))
+    results = engine.search(query, top_k=MAX_SCAN, mode=mode, exclude=list(exclude or []),
+                            date_from=date_from, date_to=date_to)
     rows = [r.to_dict() for r in results]
-
-    # 日期过滤（在检索结果集上做，属于"界面增强功能"）
-    if date_from:
-        rows = [r for r in rows if r.get("date") and r["date"] >= date_from]
-    if date_to:
-        rows = [r for r in rows if r.get("date") and r["date"] <= date_to]
 
     if sort == "date":
         rows.sort(key=lambda r: (r.get("date") or "", r.get("score", 0)), reverse=True)
-    else:
-        rows.sort(key=lambda r: r.get("score", 0), reverse=True)
-        if prefer_recent:
-            _apply_recency_boost(rows)
     return rows
-
-
-def _apply_recency_boost(rows: List[Dict[str, Any]]) -> None:
-    """Query says 'latest/recent': trade a little relevance for freshness.
-
-    score = 0.7 * relevance_normalised + 0.3 * 2 ** (-age_days / 90).
-    Only applied when the user did not explicitly sort by date.
-    """
-    if not rows:
-        return
-    today = _date.today()
-    top = max((r.get("score") or 0.0) for r in rows) or 1.0
-    for row in rows:
-        relevance = (row.get("score") or 0.0) / top
-        freshness = 0.0
-        if row.get("date"):
-            try:
-                age = (today - _date.fromisoformat(row["date"])).days
-            except ValueError:
-                age = None
-            if age is not None and age >= 0:
-                freshness = 2 ** (-age / 90)
-        row["score"] = round(0.7 * relevance + 0.3 * freshness, 6)
-    rows.sort(key=lambda r: r.get("score", 0), reverse=True)
-    for index, row in enumerate(rows, 1):
-        row["rank"] = index
 
 
 def paginate(rows: List[Dict[str, Any]], page: int) -> Tuple[List[Dict[str, Any]], int, int, int]:
@@ -346,7 +310,10 @@ def _search_context() -> Dict[str, Any]:
 
     query = _clean_query(request.args.get("q"))
     parsed = parse_query(query)
-    mode = _pick(request.args.get("mode"), ALL_MODES, "hybrid")
+    modes = ALL_MODES + ("lsa",) if request.path == "/api/search" else ALL_MODES
+    mode = _pick(request.args.get("mode"), modes, "hybrid")
+    if request.path == "/search" and mode == "sbert" and not get_engine().stats()["sbert_enabled"]:
+        mode = "hybrid"
     sort = _pick(request.args.get("sort"), ALL_SORTS, "relevance")
     date_from = _clean_date(request.args.get("date_from"))
     date_to = _clean_date(request.args.get("date_to"))
@@ -355,13 +322,16 @@ def _search_context() -> Dict[str, Any]:
     )
     page = _pick_int(request.args.get("page"), 1)
 
+    browse = date_query(parsed)
+    if browse or parsed.prefer_recent:
+        sort = "date"
     if date_conflict:
         rows = []
     else:
         rows = run_search(
-            parsed.keywords, mode=mode, sort=sort,
+            query, mode=mode, sort=sort,
             date_from=date_from, date_to=date_to,
-            exclude=parsed.excludes, prefer_recent=parsed.prefer_recent,
+            exclude=parsed.excludes,
         )
     chunk, total, page, pages = paginate(rows, page)
     categories = categories_for_articles([row["article_id"] for row in chunk])
@@ -373,8 +343,8 @@ def _search_context() -> Dict[str, Any]:
     summaries = summaries_for_articles([row["article_id"] for row in chunk])
 
     suggestion = None
-    if query and not total and not date_conflict:
-        suggestion = suggest_query(query, get_engine().vocabulary())
+    if query and not browse and not date_conflict and (not total or not any(r["score_bm25"] for r in rows)):
+        suggestion = suggest_query(query, get_engine().spelling_words())
 
     # Query terms that never occur in the corpus (helps tell "no such news"
     # apart from "results exist but do not answer the question").
@@ -393,6 +363,9 @@ def _search_context() -> Dict[str, Any]:
         "date_from": date_from or "",
         "date_to": date_to or "",
         "date_conflict": date_conflict,
+        "browse": browse,
+        "prefer_recent": parsed.prefer_recent,
+        "query_weight": lexical_weight(parsed.base),
         "excluded": parsed.excludes,
         "suggestion": suggestion,
         "missing_terms": missing_terms,
@@ -405,7 +378,6 @@ def _search_context() -> Dict[str, Any]:
         "pages": pages,
         "page_items": _page_items(page, pages),
         "elapsed_ms": elapsed_ms,
-        "mode_labels": MODE_LABELS,
         "sort_labels": SORT_LABELS,
         "per_page": PER_PAGE,
     }
@@ -415,6 +387,24 @@ def _search_context() -> Dict[str, Any]:
 # 四、路由
 # ============================================================
 
+@app.context_processor
+def retrieval_display():
+    info = get_engine().stats()
+    enabled = info["sbert_enabled"]
+    semantic = "Sentence-BERT" if enabled else ("LSA" if info["lsa_enabled"] else None)
+    labels = MODE_LABELS.copy()
+    if semantic:
+        weights = info["hybrid_weights"]
+        labels["hybrid"] = f"{weights[0]:.0%} BM25 + {weights[1]:.0%} {semantic}"
+    else:
+        labels["hybrid"] = "BM25 only"
+    # Fixed reference run, only valid for the evaluated corpus and weights.
+    benchmark = (enabled and info["hybrid_weights"] == [0.3, 0.7] and
+                 info["corpus_sha256"] == "cc2c707d041f589c89f8857aea9145d241aadc2d1af0f0fb63ddd341b3f48970")
+    return dict(retrieval=info, semantic_name=semantic, mode_labels=labels,
+                show_benchmark=benchmark)
+
+
 @app.route("/")
 def index():
     """首页：新闻卡片（头条 / 最新 / 更多）+ 示例查询 + 语料概览。"""
@@ -423,7 +413,6 @@ def index():
         "index.html",
         active="home",
         stats=get_engine().stats(),
-        modes=MODE_LABELS,
         feature=home["feature"],
         latest=home["latest"],
         more=home["more"],
@@ -462,9 +451,17 @@ def api_search():
             "score": row.get("score"),
             "score_bm25": row.get("score_bm25"),
             "score_lsa": row.get("score_lsa"),
+            "score_sbert": row.get("score_sbert"),
         })
     return jsonify(
         query=ctx["q"],
+        suggestion=ctx["suggestion"],
+        date_only=ctx["browse"],
+        empty_reason=None if items else (
+            "date_conflict" if ctx["date_conflict"] else
+            "no_search_terms" if not ctx["browse"] and not tokenize(parse_query(ctx["q"]).base) else
+            "no_match_in_range" if ctx["date_from"] or ctx["date_to"] else "no_match"),
+        date_conflict=ctx["date_conflict"],
         mode=ctx["mode"],
         sort=ctx["sort"],
         total=ctx["total"],
@@ -543,7 +540,6 @@ def stats_page():
         months=months,
         categories=category_counts.most_common(),
         category_total=sum(category_counts.values()),
-        modes=MODE_LABELS,
         per_page=PER_PAGE,
     )
 
@@ -553,7 +549,8 @@ def healthz():
     """健康检查：用来确认索引建好了、语料条数对。"""
     try:
         info = get_engine().stats()
-        return jsonify(ok=True, articles=info["articles"], lsa=info["lsa_enabled"])
+        return jsonify(ok=True, articles=info["articles"], lsa=info["lsa_enabled"],
+                       sbert=info["sbert_enabled"], effective_modes=info["effective_modes"])
     except Exception as exc:                                  # noqa: BLE001
         return jsonify(ok=False, error=str(exc)), 500
 

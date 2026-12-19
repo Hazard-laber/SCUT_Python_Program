@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Statistics · SCUT News{% endblock %}
+{% block title %}Statistics — SCUT News{% endblock %}
 
 {% block content %}
 <section class="pane reading-pane" id="statistics" aria-labelledby="stats-title">
@@ -24,8 +24,8 @@
       <div class="card-label">Newest article</div>
     </div>
     <div class="card">
-      <div class="card-value">{{ 'Enabled' if stats.lsa_enabled else 'BM25 only' }}</div>
-      <div class="card-label">LSA semantic search</div>
+      <div class="card-value">{{ 'Enabled' if stats.sbert_enabled else 'Offline' }}</div>
+      <div class="card-label">Sentence-BERT</div>
     </div>
   </div>
 
@@ -67,27 +67,41 @@
     <h2 id="modes-heading">Retrieval modes</h2>
     <table class="table">
       <thead>
-        <tr><th>Mode</th><th>Description</th><th>Notes</th></tr>
+        <tr><th>Mode</th><th>How it works</th><th>Best for</th></tr>
       </thead>
       <tbody>
         <tr>
-          <td><code>hybrid</code></td>
-          <td>{{ modes['hybrid'] }}</td>
-          <td>Default; keyword matching and semantic similarity combined, highest R@5 in our evaluation</td>
+          <th scope="row">Hybrid</th>
+          <td>{% if stats.sbert_enabled %}Combines BM25 and Sentence-BERT with adaptive weights{% else %}{{ mode_labels.hybrid }}{% endif %}</td>
+          <td>Everyday searches combining keywords and context</td>
         </tr>
         <tr>
-          <td><code>bm25</code></td>
-          <td>{{ modes['bm25'] }}</td>
-          <td>Lexical match only; query terms must appear in the text</td>
+          <th scope="row">BM25</th>
+          <td>Ranks articles by keyword matches</td>
+          <td>Names, acronyms and technical terms</td>
         </tr>
         <tr>
-          <td><code>lsa</code></td>
-          <td>{{ modes['lsa'] }}</td>
-          <td>TF-IDF + SVD; recalls articles that phrase things differently</td>
+          <th scope="row">Sentence-BERT</th>
+          <td>{{ 'Compares meaning using all-MiniLM-L6-v2' if stats.sbert_enabled else 'Unavailable' }}</td>
+          <td>Questions and paraphrases</td>
         </tr>
       </tbody>
     </table>
-    <p class="muted">Hybrid weights: BM25 {{ stats.hybrid_weights[0] }} + LSA {{ stats.hybrid_weights[1] }}. Switch modes on the result page to compare rankings.</p>
+    {% if stats.sbert_enabled %}
+    <div class="pipeline">
+      <div><strong>Single keyword</strong> 70% BM25 + 30% Sentence-BERT</div>
+      <div><strong>Short phrases</strong> 50% each</div>
+      <div><strong>Questions and longer searches</strong> 30% BM25 + 70% Sentence-BERT</div>
+    </div>
+    {% endif %}
+    {% if show_benchmark %}
+    <p class="muted">Reference Recall@5 on 22 answerable questions in the 119-article benchmark</p>
+    <div class="metrics">
+      <span><strong>Hybrid</strong> 90.63%</span>
+      <span><strong>BM25</strong> 88.81%</span>
+      <span><strong>Sentence-BERT</strong> 85.32%</span>
+    </div>
+    {% endif %}
   </section>
 
   <section class="panel" aria-labelledby="pipeline-heading">
@@ -95,8 +109,8 @@
     <ol class="pipeline">
       <li><strong>Crawl</strong><span>crawler.py collects every news item and its original HTML</span></li>
       <li><strong>Clean</strong><span>build_database.py strips tags, restores entities, writes SQLite</span></li>
-      <li><strong>Index</strong><span>search.py builds the BM25 vocabulary and LSA latent space</span></li>
-      <li><strong>Search</strong><span>hybrid scoring, snippets and highlights</span></li>
+      <li><strong>Index</strong><span>Build a BM25 index{% if stats.sbert_enabled %} and encode titles and passages with Sentence-BERT{% endif %}</span></li>
+      <li><strong>Search</strong><span>Apply filters, rank articles and highlight matching words</span></li>
     </ol>
   </section>
 
@@ -104,6 +118,7 @@
     <h2 id="api-heading">API</h2>
     <p class="muted">Search results are also exposed as JSON for testing and reuse:</p>
     <pre class="code">GET /api/search?q=clean%20energy&amp;mode=hybrid&amp;page=1
+GET /api/search?q=clean%20energy&amp;mode=sbert
 GET /api/summary/&lt;article_id&gt;
 GET /healthz</pre>
   </section>
